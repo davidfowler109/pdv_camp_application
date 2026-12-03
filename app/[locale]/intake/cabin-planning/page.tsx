@@ -1,3 +1,5 @@
+import {CabinSelector} from "./cabin-selector";
+import {saveCabinSelection} from "./actions";
 import Link from "../../app-link";
 import { AppForm } from "../../app-form";
 import { RegistrationWeekFilter } from "../week-filter";
@@ -36,14 +38,14 @@ export default async function CabinPlanning({params,searchParams}:{params:Promis
       <section className="card"><h2>{t.demand}</h2>
         <p className="muted">{t.countsHelp}</p>
         {!plan.entries.length && <p>{t.none}</p>}
-        <div className="roster-scroll"><table className="cabin-planning-table"><thead><tr><th>{t.ages}</th><th>{t.group}</th><th>{t.registered}</th><th>{t.confirmed}</th><th>{t.review}</th><th>{t.campers}</th>{role==="leadership"&&<th>{t.configure}</th>}</tr></thead>
+        <div className="roster-scroll"><table className="cabin-planning-table"><thead><tr><th>{t.ages}</th><th>{t.group}</th><th>{t.registered}</th><th>{t.confirmed}</th><th>{t.campers}</th><th>{t.selectedSummary}</th>{role==="leadership"&&<th>{t.configure}</th>}</tr></thead>
           <tbody>{plan.bands.map(band=><tr key={band.min+band.group}>
             <td>{range(band.min,band.max)}</td><td>{group(band.group)}</td><td>{band.members.length}</td><td>{band.confirmed}</td>
-            <td>{band.members.filter(camper=>camper.needsReview).length}</td>
             <td>{band.members.length>0 && <details><summary>{t.details} ({band.members.length})</summary><ul className="cabin-planning-campers">{band.members.map(camper=><li key={camper.id}>
               <Link href={"/"+locale+"/intake/"+camper.id}>{camper.name}</Link> · {t.age}: {camper.age}
             </li>)}</ul></details>}</td>
-            {role==="leadership"&&<td><Link href={"/"+locale+"?"+new URLSearchParams({week:String(plan.week.id),planningGroup:band.group,planningMin:String(band.min),planningMax:String(band.max)})+"#weekly-dorm-setup"}>{t.configure}</Link></td>}
+            <td>{band.selected.map(room=><div key={room.id}>{room.building} · {room.name}</div>)}<strong>{band.selectedBeds} {t.beds.toLowerCase()}</strong><br/>{band.shortfall>0?<span className="badge warn">{t.short}: {band.shortfall}</span>:<span>{t.spare}: {band.selectedBeds-band.members.length}</span>}</td>
+            {role==="leadership"&&<td><CabinSelector locale={locale} week={plan.week.id} min={band.min} max={band.max} group={band.group} demand={band.members.length} rooms={plan.rooms} revision={plan.week.cabin_plan_revision??0} action={saveCabinSelection}/></td>}
           </tr>)}</tbody></table></div>
       </section>
       <section className="card"><h2>{t.capacity}</h2><p className="muted">{t.capacityHelp}</p>
@@ -61,9 +63,9 @@ export default async function CabinPlanning({params,searchParams}:{params:Promis
           {room.needs_cleaning&&<p className="badge warn">{t.cleaning}</p>}
         </>}
       </article>)}</div></section>
-      <section className="card"><h2>{t.exceptions} ({plan.exceptions.length})</h2>
-        {plan.exceptions.length?<ul>{plan.exceptions.map(camper=><li key={camper.id}><Link href={"/"+locale+"/intake/"+camper.id}>{camper.name}</Link> · {group(camper.group)} · {t.age}: {camper.age??t.unknown} · {camper.withinWeek?t.noCabin:t.outside}</li>)}</ul>:<p>{t.noExceptions}</p>}
-      </section>
+      {plan.exceptions.length>0 && <section className="card"><h2>{t.exceptions} ({plan.exceptions.length})</h2>
+        <ul>{plan.exceptions.map(camper=><li key={camper.id}><Link href={"/"+locale+"/intake/"+camper.id}>{camper.name}</Link> · {group(camper.group)} · {t.age}: {camper.age??t.unknown} · {camper.withinWeek?t.noCabin:t.outside}</li>)}</ul>
+      </section>}
     </>}
   </ReviewFrame>;
 }

@@ -47,7 +47,7 @@ export async function applicationProblems(db:Database,app:Pick<StaffApplication,
   const start=available.find(w=>selected.includes(String(w.id)))?.start;
   const age=start?ageOn(d.birth,start):null;
   if(!dateParts(d.birth??'')||age===null||age<0||age>110||(app.requested_role==='guide'&&age<18)||(app.requested_role==='equipante'&&age<15))missing.push('age');
-  if(app.requested_role==='volunteer'&&(!(d.volunteerAreas??'').split(',').some(x=>['health','kitchen','program'].includes(x))||(d.volunteerAreas??'').split(',').some(x=>!['health','kitchen','program'].includes(x))))missing.push('volunteerAreas');
+  if(app.requested_role==='volunteer'&&(!(d.volunteerAreas??'').split(',').some(x=>['health','kitchen','program','maintenance'].includes(x))||(d.volunteerAreas??'').split(',').some(x=>!['health','kitchen','program','maintenance'].includes(x))))missing.push('volunteerAreas');
   if(app.requested_role==='guide')missing.push(...staffScreeningProblems(d,age!==null&&age>=18));
   if(app.requested_role==='volunteer')missing.push(...volunteerProblems(d,age!==null&&age>=18));
   return [...new Set(missing)];

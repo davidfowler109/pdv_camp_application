@@ -54,6 +54,8 @@ Camp Leadership designates who can witness authorization. Camp Registration dist
 
 The public link opens the standalone form in English or Spanish and can preselect a camp week. Staff use the Registrations roster to find an existing application or start a new one. Desk entry and entry from signed paper use the same camper fields and review queue. Staff record how authorization was obtained. A blank printable form for the selected week includes the notice version and space to sign and date the authorization.
 
+Show the signer name and authority beside the privacy notice and initially unchecked collection-permission checkbox, before revealing camper fields. For paper entry, show the signer recorded on the signed form and date signed; the checkbox confirms existing signed authorization. For device entry, the checkbox gives authorization directly. After confirmation, show a separate recording section for staff recorder, helper, and any paper delivery or evidence details. Switching entry method resets the form and confirmation so paper authorization cannot silently become device authorization. Camper, health and transport fields stay hidden until confirmation; server validation still requires explicit authorization and age-appropriate signing authority.
+
 The roster filters by week, name, and open follow-ups. Display 25 results per page with place, permission, balance, and follow-up in separate columns. Preserve the roster context when staff return from an application review.
 
 ## Proposed live pilot fields

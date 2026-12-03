@@ -74,22 +74,26 @@ export function RegistrationForm({ locale, channel, id, weeks, selectedWeek }: {
     <section className="card">
       <h2>{t.notice}</h2><p>{t.noticeBody} <small>({noticeVersion})</small></p>
       <p className="required-note">{t.requiredFields}</p>
+      <h3>{channel === "paper" ? t.paperSignerHeading : t.signerHeading}</h3>
+      <div className="grid">
+        {input("signer",channel === "paper" ? t.paperSigner : t.signer)}
+        {choice("signerRole",t.signerRole,[["guardian",t.guardian],["self",t.self]])}
+        {answers.signerRole === "guardian" && input("signerRelationship",t.signerRelationship)}
+        {channel === "paper" && input("authorizedOn",t.authorizedOn,true,"date")}
+      </div>
       <label className="check"><input name="authorization" type="checkbox" value="yes" checked={authorized}
-        onChange={event => setAuthorized(event.currentTarget.checked)} required /><span>{t.authorization}{requiredMark}</span></label>
+        onChange={event => setAuthorized(event.currentTarget.checked)} required /><span>{channel === "paper" ? t.authorizationPaper : t.authorizationDevice}{requiredMark}</span></label>
     </section>
     {authorized && <>
-      <section className="card"><div className="grid">
-        {input("signer", t.signer)}
-        {choice("signerRole", t.signerRole, [["guardian",t.guardian],["self",t.self]])}
-        {answers.signerRole === "guardian" && input("signerRelationship",t.signerRelationship)}
-        {channel === "paper" && <>
-          {input("authorizedOn",t.authorizedOn,true,"date")}{input("paperRoute",t.paperRoute)}
-          {input("paperSource",t.paperSource,false)}{input("witness",t.witness,false)}
-          {input("paperLocation",attachment.location,false)}
-        </>}
+      <section className="card"><h2>{t.recording}</h2><div className="grid">
         {channel !== "online" && input("recorder",t.recorder)}
         {choice("helperRole",t.helperRole,[["none",t.noneHelper],["family",t.family],["pastor",t.pastor],["staff",t.staff]])}
         {answers.helperRole && answers.helperRole !== "none" && input("helper",t.helper)}
+        {channel === "paper" && <>
+          {input("paperRoute",t.paperRoute)}
+          {input("paperSource",t.paperSource,false)}{input("witness",t.witness,false)}
+          {input("paperLocation",attachment.location,false)}
+        </>}
       </div></section>
       {channel === "paper" && <section className="card">
         <SignedFormPicker locale={locale} files={files} setFiles={setFiles} disabled={busy} />

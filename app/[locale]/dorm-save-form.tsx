@@ -1,4 +1,5 @@
 "use client";
+import {cabinPlanningCopy} from "../../lib/cabin-planning-copy";
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
 import {AppForm} from './app-form';
@@ -14,7 +15,7 @@ export function DormSaveForm({locale,action,children}:{locale:Locale;action:(for
  const [busy,setBusy]=useState(false),[result,setResult]=useState<DormSaveResult|null>(null),[attempt,setAttempt]=useState(0);
  const summary=useRef<HTMLDivElement>(null),formRef=useRef<HTMLFormElement|null>(null),saving=useRef(false);
  const labels:Record<string,string>={usable:h.weeklyBeds,guests:t.guests,group:t.group,min:t.min,max:t.max,staff:t.guides,active:t.active,overrideConfirmed:staffAvailabilityCopy[locale].confirmed,overrideReason:staffAvailabilityCopy[locale].overrideReason};
- const messages:Record<string,string>={saved:h.dormSaved,invalid:h.dormInvalid,denied:t.denied,unavailable:t.unavailable,availabilityRequired:staffAvailabilityCopy[locale].availabilityRequired,facilityConflict:facilitiesCopy[locale].weekConflict,groupConflict:h.groupConflict,bedCapacity:h.bedCapacity,staffInvalid:h.staffInvalid,staffConflict:h.staffConflict,occupiedTeam:h.occupiedTeam};
+ const messages:Record<string,string>={saved:h.dormSaved,invalid:h.dormInvalid,denied:t.denied,unavailable:t.unavailable,availabilityRequired:staffAvailabilityCopy[locale].availabilityRequired,facilityConflict:facilitiesCopy[locale].weekConflict,groupConflict:h.groupConflict,bedCapacity:h.bedCapacity,staffInvalid:h.staffInvalid,staffConflict:h.staffConflict,occupiedTeam:h.occupiedTeam,planConflict:cabinPlanningCopy[locale].planConflict};
  const report=(value:DormSaveResult)=>{setResult(value);setAttempt(n=>n+1);};
  useEffect(()=>{
   if(!result)return;

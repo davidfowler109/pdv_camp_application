@@ -6,6 +6,7 @@ import Link from "../app-link";
 import { campWeekLabel, listCampWeeks } from "../../../lib/camp-week";
 import { getDatabase } from "../../../lib/database";
 import { departureCopy } from "../../../lib/departure-copy";
+import { departureChecklistCopy } from "../../../lib/departure-checklist-copy";
 import { ageOn, panamaDate } from "../../../lib/registration";
 import { requireReview, ReviewFrame } from "../intake/review-frame";
 import { DepartureFilters } from "./departure-filters";
@@ -116,6 +117,7 @@ export default async function Departure({ params, searchParams }: {
           </div><button>{t.filter}</button>
         </DepartureFilters>
       </section>
+      <p><Link href={base+"/print?week="+week.id}>{departureChecklistCopy[locale].open}</Link></p>
       {row && <section className="card">
         <Link href={base+"?"+state}>{t.close}</Link>
         <h2>{row.camper}</h2><p>{t[row.state]} · {actual(row)}{row.recorded_at && <> · {dateText(row.recorded_at)}</>}</p>

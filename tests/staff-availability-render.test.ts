@@ -74,6 +74,14 @@ test('bilingual assignment and staff review forms honor availability and role-sp
    const {default:Intake}=await import('../app/[locale]/intake/page.tsx');
    const intakeHtml=renderToStaticMarkup(await Intake({...props,searchParams:Promise.resolve({week:String(week),place:'confirmed'})}));
    assert.ok(intakeHtml.includes('OverviewArrived'));assert.ok(intakeHtml.includes('OverviewExpected'));assert.ok(!intakeHtml.includes('OverviewReleased'));
+   const {default:CabinPlanning}=await import('../app/[locale]/intake/cabin-planning/page.tsx');
+   for(const from of ['week','registrations']) {
+    const planningHtml=renderToStaticMarkup(await CabinPlanning({...props,searchParams:Promise.resolve({week:String(week),from})}));
+    assert.ok(planningHtml.includes(locale==='en'?'Choose cabins':'Elegir cabañas'));
+    assert.ok(planningHtml.includes(locale==='en'?'Save cabin selection':'Guardar selección de cabañas'));
+    assert.ok(planningHtml.includes(locale==='en'?(from==='week'?'Back to week setup':'Back to registrations'):(from==='week'?'Volver a configurar la semana':'Volver a inscripciones')));
+    assert.ok(planningHtml.includes(locale==='en'?'Selected camper beds':'Camas seleccionadas para campistas'));
+   }
    const {default:Scholarships}=await import('../app/[locale]/intake/scholarships/page.tsx');
    const scholarshipHtml=renderToStaticMarkup(await Scholarships(props));
    assert.ok(scholarshipHtml.includes('name="expiresOn"'));assert.ok(scholarshipHtml.includes(locale==='en'?'Cost per camper':'Costo por campista'));
@@ -82,6 +90,19 @@ test('bilingual assignment and staff review forms honor availability and role-sp
    const {default:CheckIn}=await import('../app/[locale]/check-in/page.tsx');
    const checkInHtml=renderToStaticMarkup(await CheckIn({...props,searchParams:Promise.resolve({week:String(week),attendance:'atCamp'})}));
    assert.ok(checkInHtml.includes('name="attendance"'));assert.ok(checkInHtml.includes('OverviewArrived'));assert.ok(checkInHtml.includes('OverviewReleased'));assert.ok(!checkInHtml.includes('OverviewExpected'));
+   const {default:DeparturePrint}=await import('../app/[locale]/departure/print/page.tsx');
+   const printHtml=renderToStaticMarkup(await DeparturePrint(props));
+   assert.ok(printHtml.includes(locale==='en'?'Print / Save PDF':'Imprimir / Guardar PDF'));
+   assert.ok(printHtml.includes(locale==='en'?'Receiving adult':'Adulto que recibe'));
+   assert.ok(printHtml.includes(locale==='en'?'Handover time':'Hora de entrega'));
+   assert.ok(printHtml.includes('OverviewArrived'));assert.ok(printHtml.includes('OverviewReleased'));assert.ok(!printHtml.includes('OverviewExpected'));
+   assert.ok(printHtml.includes(locale==='en'?'Travel arrangement to confirm':'Transporte por confirmar'));
+   assert.ok(!printHtml.slice(printHtml.indexOf('<article')).includes('<form'));
+   const ownPrint=renderToStaticMarkup(await DeparturePrint({...props,searchParams:Promise.resolve({week:String(week),list:'own'})}));
+   const ownArticle=ownPrint.slice(ownPrint.indexOf('<article'));
+   assert.ok(!ownArticle.includes('OverviewArrived'));assert.ok(ownArticle.includes(locale==='en'?'No checked-in campers':'No hay campistas'));
+   const invalidPrint=renderToStaticMarkup(await DeparturePrint({...props,searchParams:Promise.resolve({week:String(week),list:'bus:missing'})}));
+   assert.ok(!invalidPrint.includes('<article'));assert.ok(invalidPrint.includes('role="alert"'));
    const {StaffApplicationForm}=await import('../app/[locale]/staff/apply/staff-application-form.tsx');
    for(const initialRole of ['guide','equipante','volunteer']){
     const applyHtml=renderToStaticMarkup(createElement(StaffApplicationForm,{locale:locale as 'en'|'es',weeks:[{id:week,name:'Fixture',start:'2027-01-12',end:'2027-01-16'}],seasons:[],initialRole}));

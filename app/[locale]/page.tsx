@@ -146,6 +146,7 @@ export default async function Page({ params, searchParams }: {
       {editable && <section className="card"><details open={!week}><summary>{h.newWeek}</summary><WeekForm locale={locale} /></details></section>}
       {!role && <p><Link href={"/" + locale + "/register"}>{registrationCopy[locale].title}</Link></p>}
       {status === "saved" && <p role="status" className="notice">{t.saved}</p>}
+      {status === "cabinPlanConflict" && <p role="alert" className="notice">{cabinPlanningCopy[locale].weekConflict}</p>}
       {status === "facilityConflict" && <p role="alert" className="notice">{facilitiesCopy[locale].weekConflict}</p>}
       {status === "groupConflict" && <p role="alert" className="notice">{h.groupConflict}</p>}
       {status === "availabilityRequired" && <p role="alert" className="notice">{staffAvailabilityCopy[locale].availabilityRequired}</p>}

@@ -21,7 +21,7 @@ function localeOf(form: FormData): Locale {
   return isLocale(locale) ? locale : "es";
 }
 
-function finish(form: FormData, status: "saved" | "invalid" | "denied" | "unavailable" | "groupConflict" | "facilityConflict" | "availabilityRequired"): never {
+function finish(form: FormData, status: "saved" | "invalid" | "denied" | "unavailable" | "groupConflict" | "facilityConflict" | "availabilityRequired" | "cabinPlanConflict"): never {
   const week = integer(form.get("week"), 1, 2147483647);
   redirect("/" + localeOf(form) + "?status=" + status + (week ? "&week=" + week : ""));
 }
@@ -50,7 +50,7 @@ export async function changeLanguage(form: FormData) {
   if (section.startsWith("overview") && /^(?:20\d\d|undated)$/.test(string(form,"season"))) query.set("season",string(form,"season"));
   const from = string(form,"from");
   if (from) query.set("from",from.slice(0,500));
-  redirect("/" + locale + (/^(?:overview(?:\/review)?|register|transport|housing|staff|facilities|church-visits(?:\/(?:attendance|housing|itinerary|visitors|(?:register|estimate)\/[0-9a-f-]{36}))?|events(?:\/(?:attendees|housing|register\/[0-9a-f-]{36}))?|health|check-in(?:\/dorms)?|departure|intake(?:\/(?:cabin-planning|scholarships|new|print|[0-9a-f-]{36}))?)$/.test(section) ? "/" + section : "") + (query.size ? "?" + query : ""));
+  redirect("/" + locale + (/^(?:overview(?:\/review)?|register|transport|housing|staff|facilities|church-visits(?:\/(?:attendance|housing|itinerary|visitors|(?:register|estimate)\/[0-9a-f-]{36}))?|events(?:\/(?:attendees|housing|register\/[0-9a-f-]{36}))?|health|check-in(?:\/dorms)?|departure(?:\/print)?|intake(?:\/(?:cabin-planning|scholarships|new|print|[0-9a-f-]{36}))?)$/.test(section) ? "/" + section : "") + (query.size ? "?" + query : ""));
 }
 
 export async function login(form: FormData) {
@@ -110,6 +110,8 @@ export async function saveWeek(form: FormData) {
   }
   const updated = await db.transaction(async tx => {
     if (!(await lockWeek(tx,id)) || await confirmedCount(tx,id) > capacity) return false;
+    const prior=(await tx.query<{minimum_age:number;maximum_age:number|null;cabin_age_group_size:number}>("SELECT minimum_age,maximum_age,cabin_age_group_size FROM camp_week WHERE id=$1",[id])).rows[0];
+    if((prior.minimum_age!==min||prior.maximum_age!==max||(cabinGroupSize!==null&&prior.cabin_age_group_size!==cabinGroupSize))&&(await tx.query("SELECT 1 FROM weekly_cabin_plan WHERE week_id=$1 LIMIT 1",[id])).rows.length)return "cabinPlanConflict" as const;
     if (await allocatedCount(tx,id) > awardLimit) return false;
     if (start && end) {
       const { rows } = await tx.query<{dorm_id:number}>(
@@ -121,7 +123,7 @@ export async function saveWeek(form: FormData) {
     await tx.query("UPDATE camp_week SET name=$2, minimum_age=$3, maximum_age=$4, capacity=$5, fee_cents=$6, award_limit=$7, starts_on=$8, ends_on=$9, early_bird_cents=$10, early_bird_ends_on=$11, cabin_age_group_size=COALESCE($12,cabin_age_group_size) WHERE id=$1", [id,name,min,max,capacity,fee,awardLimit,start || null,end || null,earlyPrice,earlyDeadline || null,cabinGroupSize]);
     return true;
   });
-  finish(form, updated === "facilityConflict" ? updated : updated ? "saved" : "invalid");
+  finish(form, updated === "facilityConflict" || updated === "cabinPlanConflict" ? updated : updated ? "saved" : "invalid");
 }
 
 export async function saveDormResult(form: FormData):Promise<DormSaveResult> {
@@ -153,6 +155,8 @@ export async function saveDormResult(form: FormData):Promise<DormSaveResult> {
   const saved = await db.transaction(async tx => {
     const campWeek = await lockWeek(tx,week);
     if (!campWeek) return false;
+    const designated=(await tx.query<{minimum_age:number;maximum_age:number|null;gender_group:string}>("SELECT minimum_age,maximum_age,gender_group FROM weekly_cabin_plan WHERE week_id=$1 AND dorm_id=$2",[week,dorm])).rows[0];
+    if(designated&&(designated.minimum_age!==min||designated.maximum_age!==max||designated.gender_group!==group||!form.has("active")))return "planConflict" as const;
     const { rows } = await tx.query<{ physical_beds:number; default_beds:number; active:boolean }>(
       "SELECT physical_beds,COALESCE(default_usable_beds,physical_beds) AS default_beds,active FROM dorm WHERE id=$1 AND room_kind='camper' FOR UPDATE", [dorm],
     );
@@ -201,6 +205,7 @@ export async function saveDormResult(form: FormData):Promise<DormSaveResult> {
     await tx.query("DELETE FROM weekly_dorm_staff WHERE week_id=$1 AND dorm_id=$2", [week,dorm]);
     await tx.query("INSERT INTO weekly_dorm_staff(week_id,dorm_id,staff_id,assignment_role) SELECT $1,$2,staff_id,role FROM unnest($3::integer[],$4::text[]) AS team(staff_id,role)", [week,dorm,ids,staff.map(item => item.role)]);
     await recordAvailabilityOverrides(tx,week,exceptions,availabilityOverride,dorm);
+    await tx.query("UPDATE camp_week SET cabin_plan_revision=cabin_plan_revision+1 WHERE id=$1",[week]);
     return true;
   });
   const status:DormSaveStatus=saved===true?'saved':saved===false?'invalid':saved;

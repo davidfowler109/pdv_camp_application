@@ -2,6 +2,10 @@ import type { Locale } from "./copy";
 
 const labels = {
   es: {
+    signerHeading:"Quién da permiso para recopilar la información", paperSignerHeading:"Quién firmó la autorización",
+    paperSigner:"Nombre de quien firmó el formulario", recording:"Cómo se registra esta inscripción",
+    authorizationDevice:"Autorizo a Palabra de Vida a recopilar la información del campista para los fines descritos en este aviso.",
+    authorizationPaper:"Confirmo que el formulario en papel contiene la autorización firmada de la persona indicada para recopilar la información del campista para estos fines.",
     requiredFields:"* Campos obligatorios", title:"Inscripción al campamento", paper:"Registrar formulario en papel", roster:"Solicitudes recibidas", setup:"Preparar la semana",
     pilot:"Piloto con datos ficticios", notice:"Aviso de privacidad del piloto", noticeBody:"Palabra de Vida usa estos datos para tramitar la inscripción, comunicarse con la familia y organizar el cuidado y transporte. El acceso del personal depende de su función. Usa únicamente datos ficticios en este piloto.",
     authorization:"Autorizo la recolección de datos para estos fines. Si registro un formulario en papel, confirmo que contiene la autorización firmada.",
@@ -18,6 +22,10 @@ const labels = {
     submit:"Enviar inscripción", saved:"Solicitud recibida. El equipo del campamento revisará los datos.", invalid:"Revisa los campos. La edad en la fecha de autorización debe corresponder a quien firma.", unavailable:"No se pudo guardar. Intenta de nuevo.", empty:"Todavía no hay solicitudes.", source:"Origen", online:"En línea", denied:"Inicia sesión como personal autorizado.",
   },
   en: {
+    signerHeading:"Who is giving permission to collect information", paperSignerHeading:"Who signed the authorization",
+    paperSigner:"Name of the person who signed the form", recording:"How this registration is being recorded",
+    authorizationDevice:"I authorize Palabra de Vida to collect the camper’s information for the purposes described in this notice.",
+    authorizationPaper:"I confirm that the paper form contains the named person’s signed authorization to collect the camper’s information for these purposes.",
     requiredFields:"* Required fields", title:"Camp registration", paper:"Enter paper registration", roster:"Received applications", setup:"Set up camp week",
     pilot:"Fictional-data pilot", notice:"Pilot privacy notice", noticeBody:"Palabra de Vida uses these details to process registration, contact families, and arrange care and transportation. Staff access depends on their role. Use fictional information only in this pilot.",
     authorization:"I authorize collection for these purposes. If entering a paper form, I confirm that it contains the signed authorization.",

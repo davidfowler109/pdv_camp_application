@@ -44,7 +44,7 @@ export function ReviewFrame({ locale, section, title, status, week, paper, backQ
         <AppForm action={logout}><input type="hidden" name="locale" value={locale} /><button>{copy[locale].logout}</button></AppForm>
       </div>
     </div></header>
-    <main><StaffNav locale={locale} week={week} active={section.startsWith("overview") ? "overview" : section.startsWith("staff") ? "staff" : section === "transport" ? "week" : section.startsWith("church-visits") ? "church-visits" : section.startsWith("events") ? "events" : section === "facilities" ? "facilities" : section === "departure" ? "departure" : section.startsWith("check-in") ? "check-in" : section === "intake/scholarships" ? "scholarships" : "registrations"} />
+    <main><StaffNav locale={locale} week={week} active={section.startsWith("overview") ? "overview" : section.startsWith("staff") ? "staff" : section === "transport" ? "week" : section.startsWith("church-visits") ? "church-visits" : section.startsWith("events") ? "events" : section === "facilities" ? "facilities" : section.startsWith("departure") ? "departure" : section.startsWith("check-in") ? "check-in" : section === "intake/scholarships" ? "scholarships" : "registrations"} />
       {backLink ? <Link href={backLink.href}>{backLink.label}</Link> : section.startsWith("intake/") && section !== "intake/scholarships" && <Link href={"/" + locale + "/intake" + (backQuery ? "?"+backQuery : week ? "?week="+week : "")}>{t.back}</Link>}<h1>{title}</h1>
       {status && Object.hasOwn(messages,status) && <p className="notice" role={status === "saved" ? "status" : "alert"}>{messages[status as keyof typeof messages]}</p>}
       {children}

@@ -102,5 +102,17 @@ test('availability governs weekly and cabin assignments with confirmed audited e
    const weekly=new FormData();for(const [key,value]of Object.entries({locale:'en',operation:'assign',week:String(second),staff:String(direct),role:'program',overrideConfirmed:'on',overrideReason:override.reason}))weekly.set(key,value);
    assert.equal(await redirected(()=>staffActions.saveStaff(weekly)),'/en');assert.equal((await db.query('SELECT 1 FROM weekly_staff_assignment WHERE staff_id=$1 AND week_id=$2',[direct,second])).rows.length,0);
   });
+  await t.test('cabin planning mutations require leadership and manual setup preserves designations',async()=>{
+   const planningActions=await import('../app/[locale]/intake/cabin-planning/actions.ts');
+   globals.availabilityRole='registration';
+   assert.equal((await planningActions.saveCabinSelection({week:first,min:7,max:8,group:'male',rooms:[dorm],revision:0,confirmChanges:true})).status,'denied');
+   globals.availabilityRole='leadership';
+   await db.query("INSERT INTO weekly_cabin_plan(week_id,dorm_id,minimum_age,maximum_age,gender_group) VALUES($1,$2,7,11,'male')",[first,dorm]);
+   assert.equal((await actions.saveDormResult(form({min:'8'}))).status,'planConflict');
+   assert.equal((await db.query<{minimum_age:number}>('SELECT minimum_age FROM weekly_dorm WHERE week_id=$1 AND dorm_id=$2',[first,dorm])).rows[0].minimum_age,7);
+   const change=new FormData();for(const [key,value]of Object.entries({locale:'en',week:String(first),name:'First',min:'7',max:'11',capacity:'200',fee:'80',awardLimit:'0',start:'2027-01-12',end:'2027-01-16',cabinGroupSize:'3'}))change.set(key,value);
+   assert.ok((await redirected(()=>actions.saveWeek(change))).includes('status=cabinPlanConflict'));
+   assert.equal((await db.query<{cabin_age_group_size:number}>('SELECT cabin_age_group_size FROM camp_week WHERE id=$1',[first])).rows[0].cabin_age_group_size,2);
+  });
  }finally{hooks.deregister();delete globals.availabilityDb;delete globals.availabilityRole;await db.close();}
 });

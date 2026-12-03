@@ -36,6 +36,12 @@ test('application submission enforces role age, current season weeks, explicit p
     assert.ok((await applicationProblems(f.db,{...app,data:{...app.data,referencePermission:''}})).includes('referencePermission'));
     assert.ok((await applicationProblems(f.db,{...app,requested_role:'volunteer'})).includes('volunteerAreas'));
     assert.deepEqual(await applicationProblems(f.db,{...app,requested_role:'volunteer',data:{...app.data,...volunteerAnswers,volunteerAreas:'health,kitchen'}}),[]);
+    const maintenance={...app,requested_role:'volunteer' as const,data:{...app.data,...volunteerAnswers,volunteerAreas:'maintenance'}};
+    assert.deepEqual(await applicationProblems(f.db,maintenance),[]);
+    await f.db.query("UPDATE staff_application SET requested_role='volunteer',data=$2::jsonb WHERE id=$1",[app.id,JSON.stringify(maintenance.data)]);
+    assert.equal(await reviewApplication(f.db,await f.get(),'approved','Fictional maintenance volunteer reviewed'),'saved');
+    const approved=await f.get();
+    assert.deepEqual((await f.db.query<{skills:string[]}>('SELECT skills FROM staff_member WHERE id=$1',[approved.staff_id])).rows[0].skills,['maintenance']);
   }finally{await f.db.close();}
 });
 test('approval creates inactive staff, readiness requires reviewed preparation, and links preserve existing staff history',async()=>{

@@ -123,6 +123,33 @@ label[hidden] { display: none; }
 .print-heading img { object-fit: contain; background: var(--action); }
 .paper-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 20px; }
 .print-choice { display: inline-block; margin-right: 12px; }
+.departure-print-controls button { margin: 8px 12px 8px 0; }
+.departure-checklist { background: white; color: black; padding: 20px; margin: 24px 0; }
+.departure-checklist h2 { font-size: 20px; margin: 0 0 8px; }
+.departure-checklist h3 { font-size: 24px; margin: 8px 0; }
+.departure-paper-lines { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 16px 0; }
+.departure-paper-help { font-size: 13px; }
+.departure-paper-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.departure-paper-table th, .departure-paper-table td { border: 1px solid #555; padding: 8px 6px; vertical-align: top; overflow-wrap: anywhere; text-align: left; }
+.departure-paper-table tbody td { height: 52px; }
+.departure-paper-table small { display: block; font-weight: normal; font-size: 11px; margin-top: 5px; }
+.departure-paper-table .paper-check { text-align: center; font-size: 20px; }
+.departure-stop th { background: #eee; font-size: 13px; }
+.departure-paper-warning { font-weight: bold !important; }
+.departure-paper-footer { break-inside: avoid; }
+@page departure-checklist { size: landscape; margin: 12mm; }
+@media print {
+  body:has(.departure-checklist) { background: white; color: black; font-size: 10pt; }
+  body:has(.departure-checklist) header, main:has(.departure-checklist) > :not(.departure-checklist) { display: none !important; }
+  main:has(.departure-checklist) { padding: 0; margin: 0; max-width: none; }
+  .departure-checklist { page: departure-checklist; padding: 0; margin: 0; break-before: page; }
+  .departure-checklist ~ .departure-checklist { break-before: page; }
+  .departure-checklist h2, .departure-checklist h3, .departure-stop { break-after: avoid; }
+  .departure-paper-table thead { display: table-header-group; }
+  .departure-paper-table tr { break-inside: avoid; }
+  .departure-paper-table { font-size: 10pt; }
+  .departure-paper-table small { font-size: 8pt; }
+}
 .write-line { border-bottom: 1px solid var(--muted); height: 22px; }
 .print-registration section { margin-top: 18px; }
 .print-registration section h2 { font-size: 17px; }
@@ -143,6 +170,11 @@ label[hidden] { display: none; }
 .cabin-planning-table th, .cabin-planning-table td { padding: 10px 12px; text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); }
 .cabin-planning-campers { padding-inline-start: 20px; }
 .cabin-planning-campers li { margin-block: 5px; }
+.cabin-selector { min-width: 200px; }
+.cabin-selector[open] { min-width: min(440px, 80vw); }
+.cabin-selector-options { display: grid; gap: 8px; max-height: 420px; overflow-y: auto; }
+.cabin-selector-option { display: flex; align-items: start; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.cabin-selector-option input { flex: none; margin-top: 4px; }
 .facility-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); min-width: 680px; gap: 1px; background: var(--line); }
 .facility-calendar > strong { padding: 6px 8px; background: var(--tint); }
 .facility-day { min-height: 82px; padding: 6px; background: var(--surface); overflow-wrap: anywhere; }
