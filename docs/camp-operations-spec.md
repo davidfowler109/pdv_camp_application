@@ -83,3 +83,7 @@ Transportation setup — Configure each week's camp buses, routes, pickup and re
 Check-in roster controls — Changing Camp week or Expected arrival immediately submits the current filters. Keep Apply filters for name searches and manual submission. Changing menus refreshes the expected stop options and roster for the selected week without recording an arrival.
 
 Staff availability — Weekly roles and new cabin team assignments use confirmed seasonal availability or the latest ready application for that person/season. Default choices include available qualified active staff. Leadership may explicitly confirm an exception with a recorded reason; server checks and cabin safety requirements remain enforced. Preserve and flag existing mismatches. Direct-entry staff availability is recorded from the Staff directory. See [Staff applications](staff-applications-spec.md).
+
+Date summary — Setup forms include the shared “What else is happening?” check for unsaved dates, showing overlapping camps, events, visits and rentals, with tentative rentals separate. Exclude the activity being edited. Open the Facilities Calendar in a separate tab at the selected start month. Camp week checks include the entire final day and allow same-day ranges. Changed dates require a fresh check. This is planning context, not a reservation or a camp-wide availability decision.
+
+Combined kitchen planning is described in [Meal Plan](meal-plan-spec.md), including all expected campers, assigned staff, extra helpers and guests, explicit kitchen approval and filtered totals.

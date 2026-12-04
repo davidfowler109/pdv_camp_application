@@ -10,7 +10,7 @@ test("visitor intake, acknowledgments and corrections preserve authority and his
   const visit = randomUUID(), otherVisit = randomUUID();
   const today = "2026-11-12";
   try {
-    for (const file of ["001-foundation.sql","018-church-visits.sql","019-church-visitor-registration.sql","020-church-visit-housing.sql","021-church-visit-attendance.sql","022-church-visit-itinerary.sql","019-church-visitor-registration.sql"]) {
+    for (const file of ["001-foundation.sql","018-church-visits.sql","019-church-visitor-registration.sql","020-church-visit-housing.sql","021-church-visit-attendance.sql","022-church-visit-itinerary.sql","038-camp-rentals.sql","019-church-visitor-registration.sql"]) {
       await db.exec(await readFile(new URL("../db/"+file,import.meta.url),"utf8"));
     }
     for (const id of [visit,otherVisit]) await db.query(`INSERT INTO church_visit(id,name,church_name,purpose,leader_name,leader_email,leader_phone,

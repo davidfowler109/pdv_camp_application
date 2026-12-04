@@ -1,8 +1,9 @@
+import {parseCamperInsurance} from './camper-insurance-fields.ts';
 import { activeTransport,transportSnapshot,transportVersion,type TransportStop } from "./camp-transport-options.ts";
 
 export const healthFields = ["food", "diet", "medicationAllergy", "medication", "accommodation"] as const;
 export type IntakeChannel = "online" | "paper" | "desk";
-export const noticeVersion = "pilot-2";
+export const noticeVersion = "pilot-3";
 
 export function dateParts(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -31,6 +32,8 @@ export function parseRegistration(form: FormData, channel: IntakeChannel, today:
   const choice = (key: string, options: string[]) => options.includes(read(key));
   const available=activeTransport(transportStops,Number(read("week")));
   const busStop=(leg:"arrival"|"departure")=>available.find(stop=>stop.id===read(leg+"Stop")&&stop.leg===leg&&transportVersion(stop)===read(leg+"StopVersion"));
+  const insurance=parseCamperInsurance(form);
+  if(!insurance)return null;
   const photo = read("photoPermission");
   const authorizationDate = channel === "paper" ? read("authorizedOn") : today;
   const age = ageOn(read("birth"), authorizationDate);
@@ -69,7 +72,7 @@ export function parseRegistration(form: FormData, channel: IntakeChannel, today:
   for(const leg of ["arrival","departure"] as const)if(read(leg)==="bus")plannedDetails=transportSnapshot(plannedDetails,leg,busStop(leg)!);
   const { first, last, signer, ...restrictedDetails } = plannedDetails;
   return {
-    id, week, first, last, birth: read("birth"), group: read("group"), channel,
+    id, week, first, last, insurance, birth: read("birth"), group: read("group"), channel,
     participation: read("participation"), photoPermission: photo === "unrecorded" ? null : photo,
     authorizationDate, signerRole: read("signerRole"), signer, details: restrictedDetails,
   };

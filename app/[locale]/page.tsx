@@ -1,3 +1,4 @@
+import {FacilityDateSummary} from "./facility-date-summary";
 import { cabinPlanningCopy } from "../../lib/cabin-planning-copy";
 import { staffAvailability,staffRoleEligible,type StaffAvailability } from "../../lib/staff-availability";
 import { staffAvailabilityCopy } from "../../lib/staff-availability-copy";
@@ -78,7 +79,7 @@ function WeekForm({ locale, week }: { locale:Locale; week?:Week }) {
       <label>{campPaymentCopy[locale].earlyPrice}<input name="earlyPrice" inputMode="decimal" defaultValue={week?.early_bird_cents == null ? "" : (week.early_bird_cents/100).toFixed(2)} /></label>
       <label>{campPaymentCopy[locale].earlyDeadline}<input name="earlyDeadline" type="date" defaultValue={week?.early_deadline ?? ""} /></label>
       <label>{review.limit}<input id={week ? "scholarship-limit" : undefined} name="awardLimit" type="number" min={0} max={250} defaultValue={week?.award_limit ?? 0} required /></label>
-    </div><p className="muted" id={"cabin-age-help-"+(week?.id ?? "new")}>{cabinPlanningCopy[locale].help}</p><p className="muted">{campPaymentCopy[locale].earlyHelp}</p><button>{week ? t.saveWeek : h.newWeek}</button>
+    </div><FacilityDateSummary key={week?.id ?? "new"} locale={locale} id={week?String(week.id):undefined} kind="camp" wholeDays/><p className="muted" id={"cabin-age-help-"+(week?.id ?? "new")}>{cabinPlanningCopy[locale].help}</p><p className="muted">{campPaymentCopy[locale].earlyHelp}</p><button>{week ? t.saveWeek : h.newWeek}</button>
   </AppForm>;
 }
 

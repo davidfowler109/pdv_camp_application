@@ -15,7 +15,7 @@ export async function lockFacilityRooms(db:Database, rooms:number[]) {
   )).rows;
 }
 
-export async function roomConflict(db:Database, rooms:number[], start:string, end:string, turnover:number, eventId:string|null, includeCamp:boolean, visitId:string|null = null) {
+export async function roomConflict(db:Database, rooms:number[], start:string, end:string, turnover:number, eventId:string|null, includeCamp:boolean, visitId:string|null = null, rentalId:string|null = null) {
   if (!rooms.length) return undefined;
   const { rows } = await db.query<{room:string;booking:string}>(
     `SELECT room,booking FROM (
@@ -33,13 +33,20 @@ export async function roomConflict(db:Database, rooms:number[], start:string, en
         AND v.starts_at < $3::timestamp + $4::integer * interval '1 minute'
         AND v.ends_at + v.turnover_minutes * interval '1 minute' > $2::timestamp
       UNION ALL
+      SELECT b.name || ' · ' || d.name,r.name
+      FROM rental_room_reservation rr JOIN camp_rental r ON r.id=rr.rental_id
+      JOIN dorm d ON d.id=rr.dorm_id JOIN building b ON b.id=d.building_id
+      WHERE rr.dorm_id=ANY($1::integer[]) AND r.state IN ('confirmed','completed') AND ($8::uuid IS NULL OR r.id<>$8)
+        AND r.starts_at < $3::timestamp + $4::integer * interval '1 minute'
+        AND r.ends_at + r.turnover_minutes * interval '1 minute' > $2::timestamp
+      UNION ALL
       SELECT b.name || ' · ' || d.name,w.name
       FROM weekly_dorm wd JOIN camp_week w ON w.id=wd.week_id
       JOIN dorm d ON d.id=wd.dorm_id JOIN building b ON b.id=d.building_id
       WHERE $6::boolean AND wd.dorm_id=ANY($1::integer[]) AND wd.in_service AND d.active
         AND w.starts_on::timestamp < $3::timestamp + $4::integer * interval '1 minute'
         AND (w.ends_on+1)::timestamp > $2::timestamp
-    ) conflicts ORDER BY room,booking LIMIT 1`,[rooms,start,end,turnover,eventId,includeCamp,visitId],
+    ) conflicts ORDER BY room,booking LIMIT 1`,[rooms,start,end,turnover,eventId,includeCamp,visitId,rentalId],
   );
   return rows[0];
 }

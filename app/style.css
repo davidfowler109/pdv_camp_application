@@ -19,6 +19,9 @@
 .card{padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.dorms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:12px}
 a{color:var(--action)}input:is([type=checkbox],[type=radio]){accent-color:var(--action)}label{display:grid;gap:4px;min-width:0}input,select,button{font:inherit;min-height:42px;border:1px solid var(--control-border);border-radius:7px;padding:7px 9px;min-width:0}input:is([type=checkbox],[type=radio]){min-height:auto;width:18px;height:18px}button{background:var(--action);color:white;margin-top:10px}header button{background:var(--brand-teal);border-color:var(--line);margin-top:0}.check{display:flex;align-items:center;gap:6px;margin:8px 0}fieldset{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:6px 12px}.badge{display:inline-block;background:var(--tint);border-radius:18px;padding:3px 9px;margin:4px 0}.warn{background:#faebcb}.muted{color:var(--muted)}.notice{padding:10px;background:var(--tint);border-radius:8px}.actions{display:flex;gap:8px;flex-wrap:wrap}details summary{margin:7px 0;cursor:pointer}output{display:block}
 
+/* Long labels must not squeeze native checkboxes or radio buttons. */
+.check > input:is([type="checkbox"], [type="radio"]) { flex-shrink: 0; }
+
 /* Use the same pointer for enabled actions throughout public and staff screens. */
 :is(a[href], button, select, summary, [role="button"], input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="file"])):not(:disabled):not([aria-disabled="true"]) {
   cursor: pointer;
@@ -184,6 +187,30 @@ label[hidden] { display: none; }
 .facility-booking.camp { background: var(--tint); }
 .facility-booking.event { background: #faebcb; }
 .facility-booking.visit { background: #e5e0f2; }
+.facility-booking.rental { background: #d7ede3; }
+.rental-prewrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rental-meal-needs { margin: 16px 0; padding: 14px; border: 1px solid var(--line); }
+.rental-meal-needs [aria-invalid="true"] { outline: 2px solid #a12622; outline-offset: 2px; }
+.meal-needs-summary { font-size: .9em; overflow-wrap: anywhere; }
+.meal-needs-summary p { margin: 6px 0; }
+#rental-pricing { scroll-margin-top: 20px; }
+#rental-pricing h2:focus { outline: 3px solid var(--action); outline-offset: 6px; }
+.inquiry-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.rental-errors[role="alert"] { border: 2px solid #a12622; background: #fff0ed; }
+.rental-errors:focus { outline: 3px solid var(--action); outline-offset: 3px; }
+.rental-error-link { padding: 0; border: 0; border-radius: 0; color: #8b1b18; background: transparent; text-decoration: underline; text-align: left; }
+.rental-errors ~ .pending-fieldset input[aria-invalid="true"], input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #a12622; }
+.rental-document { background: white; padding: 20px; margin-top: 18px; }
+.rental-document p, .rental-document td { overflow-wrap: anywhere; }
+@media print {
+  body:has(.rental-document) { background: white; color: black; font-size: 10pt; }
+  body:has(.rental-document) header, main:has(.rental-document)>:not(.rental-document) { display: none !important; }
+  main:has(.rental-document), .rental-document { max-width: none; margin: 0; padding: 0; }
+  .rental-document table { width: 100%; border-collapse: collapse; }
+  .rental-document th, .rental-document td { padding: 6px; border-bottom: 1px solid #555; }
+  .rental-document thead { display: table-header-group; }
+  .rental-document tr { break-inside: avoid; }
+}
 
 
 /* Public registration follows the public site's teal and white palette. */
@@ -220,3 +247,17 @@ label[hidden] { display: none; }
   .estimate-summary .roster-scroll { overflow: visible; }
 }
 
+
+@media print {
+  .rental-document .roster-scroll { overflow: visible; }
+  .rental-document .roster-table { min-width: 0; table-layout: fixed; }
+}
+
+.meal-filter-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 20px; }
+.meal-filter-summary dt { font-weight: 700; }
+.meal-filter-summary dd { margin: 3px 0 0; }
+[data-meal-results] tfoot, [data-meal-daily-summary] tfoot { font-weight: 700; border-top: 2px solid var(--line); }
+.meal-results-notes-print { display: none; }
+@media print { .meal-results-notes-print { display: block; } .meal-filter-summary { grid-template-columns: repeat(4, 1fr); } }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }

@@ -11,7 +11,9 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {PGlite} from '@electric-sql/pglite';
 
 test('bilingual assignment and staff review forms honor availability and role-specific requirements',async()=>{
- const db=new PGlite(),globals=globalThis as unknown as {availabilityRenderDb?:PGlite};globals.availabilityRenderDb=db;
+ const previousInquiryDemo=process.env.PDV_LOCAL_DEMO,previousInquirySecret=process.env.PDV_SESSION_SECRET;
+ process.env.PDV_LOCAL_DEMO='1';process.env.PDV_SESSION_SECRET='Fictional-inquiry-render-signing-secret-'.repeat(2);
+ const db=new PGlite(),globals=globalThis as unknown as {availabilityRenderDb?:PGlite;rentalTestRole?:string};globals.availabilityRenderDb=db;
  const hook=registerHooks({resolve(specifier,context,next){
   if(context.parentURL?.startsWith('availability-render:'))return next(specifier,{...context,parentURL:new URL('../package.json',import.meta.url).href});
   if(['next/navigation','next/link','next/image','next/headers','next/cache'].includes(specifier))return {url:'availability-render:'+specifier,shortCircuit:true};
@@ -25,7 +27,7 @@ test('bilingual assignment and staff review forms honor availability and role-sp
   if(url==='availability-render:next/image')return stub('import React from "react";export default function Image(props){return React.createElement("img",props);}');
   if(url.endsWith('/staff-nav.tsx'))return stub('export function StaffNav(){return null;}');
   if(url.endsWith('/lib/database.ts'))return stub('export async function getDatabase(){return globalThis.availabilityRenderDb;}');
-  if(url.endsWith('/lib/session.ts'))return stub('export async function currentRole(){return "leadership";} export const roles=["leadership"];export const isRole=()=>false;export const setSession=async()=>{};export const validDemoPassword=()=>false;');
+  if(url.endsWith('/lib/session.ts'))return stub('export async function currentRole(){return globalThis.rentalTestRole??"leadership";} export const roles=["leadership"];export const isRole=()=>false;export const setSession=async()=>{};export const validDemoPassword=()=>false;');
   if(url.endsWith('.ts')||url.endsWith('.tsx'))return stub(ts.transpileModule(readFileSync(fileURLToPath(url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX}}).outputText);return next(url,context);
  }});
  try{
@@ -37,6 +39,22 @@ test('bilingual assignment and staff review forms honor availability and role-sp
   for(const [id,weeks] of [[available,[week]],[outside,[other]]] as const)await db.query("INSERT INTO staff_application(id,season,requested_role,status,data,staff_id,ready,resume_hash,resume_expires) VALUES($1,2027,'guide','approved',$2::jsonb,$3,true,'fixture','2099-01-01')",[randomUUID(),JSON.stringify({weeks:weeks.join(','),birth:'1990-01-01'}),id]);
   const building=(await db.query<{id:number}>("INSERT INTO building(name) VALUES('Fixture building') RETURNING id")).rows[0].id;
   await db.query("INSERT INTO dorm(building_id,name,physical_beds) VALUES($1,'Fixture cabin',16)",[building]);
+  const {writeRental}=await import('../lib/camp-rentals.ts');
+  const rentalCustomer=randomUUID(),rentalBooking=randomUUID();
+  const rentalForm=(values:Record<string,string|number>)=>{const form=new FormData();for(const [key,value]of Object.entries(values))form.set(key,String(value));return form;};
+  const rentalApply=(values:Record<string,string|number>)=>db.transaction(tx=>writeRental(tx,rentalForm(values)));
+  assert.equal((await rentalApply({operation:'customer',id:rentalCustomer,revision:0,actor:'Fixture staff',name:'Fictional rental school',address:'Private billing address',contact:'Private organizer',phone:'DEMO',email:'private-billing@example.test'})).status,'saved');
+  assert.equal((await rentalApply({operation:'save',id:rentalBooking,revision:0,actor:'Fixture staff',customer:rentalCustomer,name:'Fictional school rental',start:'2027-02-10T08:00',end:'2027-02-12T17:00',people:10,days:3,rate:'15',turnover:0,meals:JSON.stringify([{day:'2027-02-10',meal:'lunch',portions:8,unit_cents:200,notes:'Fictional kitchen instruction',needs:{food:'yes',diet:'yes',groups:[{food:'Peanut allergy fixture',diet:'Gluten-free fixture',portions:2}]}}])})).status,'saved');
+  for(const values of [{operation:'state',state:'quoted',confirmChange:'yes'},{operation:'accept',signer:'Fictional signer',acceptedOn:'2026-01-01',verified:'yes'},{operation:'payment',request:randomUUID(),amount:'150',method:'cash',paidOn:'2026-01-01'},{operation:'state',state:'confirmed',confirmChange:'yes'},{operation:'payment',request:randomUUID(),amount:'10',method:'cash',paidOn:'2026-01-01'}] as Record<string,string|number>[]){
+   const revision=(await db.query<{revision:number}>('SELECT revision FROM camp_rental WHERE id=$1',[rentalBooking])).rows[0].revision;
+   assert.equal((await rentalApply({...values,id:rentalBooking,revision,actor:'Fixture staff',reason:'Fixture setup'})).status,'saved');
+  }
+  const rentalReceipt=(await db.query<{id:string}>('SELECT id FROM rental_payment WHERE rental_id=$1',[rentalBooking])).rows[0].id;
+  const tentativeRental=randomUUID();assert.equal((await rentalApply({operation:'save',id:tentativeRental,revision:0,actor:'Fixture staff',customer:rentalCustomer,name:'Tentative picnic fixture',start:'2027-02-10T12:00',end:'2027-02-10T17:00',people:10,days:1,rate:'0',turnover:0,meals:JSON.stringify([{day:'2027-02-10',meal:'lunch',portions:10,unit_cents:200,notes:''}])})).status,'saved');
+  const {issueInquiryForm,submitRentalInquiry}=await import('../lib/rental-inquiries.ts');
+  const inquiryRequest=rentalForm({...issueInquiryForm(process.env.PDV_SESSION_SECRET),organization:'Fictional rental school',address:'Sample requester address',contact:'Sample requester',phone:'DEMO',email:'requester@example.test',name:'Public picnic request',start:'2027-02-10T12:00',end:'2027-02-10T17:00',people:'50',overnight:'no',consent:'yes',meals:'[]'});
+  const inquirySubmitted=await db.transaction(tx=>submitRentalInquiry(tx,inquiryRequest,process.env.PDV_SESSION_SECRET!));assert.equal(inquirySubmitted.status,'saved');
+  const unusedRentalCustomer=randomUUID();assert.equal((await rentalApply({operation:'customer',id:unusedRentalCustomer,revision:0,actor:'Fixture staff',name:'Unused customer fixture',address:'Sample address',contact:'Sample contact',phone:'DEMO',email:'unused@example.test'})).status,'saved');
   const {default:StaffPage}=await import('../app/[locale]/staff/page.tsx'),{default:WeekPage}=await import('../app/[locale]/page.tsx');
   for(const [name,status,arrived] of [['OverviewArrived','confirmed',true],['OverviewReleased','released',true],['OverviewExpected','confirmed',false]] as const){
    const id=randomUUID();await db.query("INSERT INTO registration(id,week_id,first_name,last_name,date_of_birth,gender_group,intake_channel,participation,notice_version,authorized_on,signer_role,signer_name,details,place_status) VALUES($1,$2,$3,'Fixture','2017-01-01','male','online','granted','pilot-2','2026-11-14','guardian','Sample guardian','{}',$4)",[id,week,name,status]);
@@ -54,6 +72,113 @@ test('bilingual assignment and staff review forms honor availability and role-sp
   }
   for(const locale of ['en','es']){
    const props={params:Promise.resolve({locale}),searchParams:Promise.resolve({week:String(week)})};
+   const {default:InquiryPage}=await import('../app/[locale]/rentals/inquire/page.tsx'),{default:InquiryAcknowledgment}=await import('../app/[locale]/rentals/inquiry/[token]/page.tsx');
+   globals.rentalTestRole='guide';
+   const publicInquiryHtml=renderToStaticMarkup(await InquiryPage(props));
+   assert.ok(!publicInquiryHtml.includes('name="meals"'));assert.ok(!publicInquiryHtml.includes(locale==='en'?'Generate included meal schedule':'Generar'));assert.ok(/<input(?=[^>]*name="people")(?=[^>]*min="1")[^>]*>/.test(publicInquiryHtml));
+   assert.ok(publicInquiryHtml.includes('name="consent"'));assert.ok(!/<input(?=[^>]*name="consent")(?=[^>]*checked)[^>]*>/.test(publicInquiryHtml));assert.ok(publicInquiryHtml.includes('name="signature"'));assert.ok(publicInquiryHtml.includes('name="overnight"'));assert.ok(!publicInquiryHtml.includes('name="rate"'));assert.ok(!publicInquiryHtml.includes('Camp Leadership'));
+   const ackHtml=renderToStaticMarkup(await InquiryAcknowledgment({params:Promise.resolve({locale,token:inquirySubmitted.path!.split('/').at(-1)!})}));
+   assert.ok(ackHtml.includes('Public picnic request'));assert.ok(ackHtml.includes(locale==='en'?'Awaiting staff quote':'Pendiente de cotización'));assert.ok(!ackHtml.includes('Private organizer'));assert.ok(!ackHtml.includes('Private billing address'));
+   await assert.rejects(()=>InquiryAcknowledgment({params:Promise.resolve({locale,token:'A'.repeat(43)})}),/Not found/);
+   const {publishRentalQuote}=await import('../app/[locale]/rentals/inquiry-actions.ts');assert.equal((await publishRentalQuote(null,new FormData())).status,'denied');
+   delete globals.rentalTestRole;
+   const {default:Rentals}=await import('../app/[locale]/rentals/page.tsx'),{default:RentalAgreement}=await import('../app/[locale]/rentals/agreement/page.tsx'),{default:RentalReceipt}=await import('../app/[locale]/rentals/receipt/page.tsx'),{default:RentalKitchen}=await import('../app/[locale]/rentals/meals/page.tsx');
+   const {default:Events}=await import('../app/[locale]/events/page.tsx'),{default:ChurchVisits}=await import('../app/[locale]/church-visits/page.tsx');
+   const {default:PrintableCamper}=await import('../app/[locale]/intake/print/page.tsx');
+   const printableCamperHtml=renderToStaticMarkup(await PrintableCamper(props));
+   assert.ok(printableCamperHtml.includes(locale==='en'?'Government ID or Passport Number':'Cédula o número de pasaporte'));
+   assert.ok(printableCamperHtml.includes(locale==='en'?'Nationality':'Nacionalidad'));
+   const insuranceCamper=(await db.query<{id:string}>("SELECT id FROM registration WHERE first_name='OverviewExpected'")).rows[0].id;
+   const {default:CamperReview}=await import('../app/[locale]/intake/[id]/page.tsx');
+   const camperReviewHtml=renderToStaticMarkup(await CamperReview({params:Promise.resolve({locale,id:insuranceCamper}),searchParams:Promise.resolve({})}));
+   assert.ok(camperReviewHtml.includes('name="governmentId"'));assert.ok(camperReviewHtml.includes('name="nationality"'));
+   assert.ok(camperReviewHtml.includes(locale==='en'?'Insurance details have not been recorded.':'Aún no se han registrado los datos del seguro.'));
+
+   const summaryTitle=locale==='en'?'What else is happening?':'¿Qué más está programado?';
+   for(const html of [renderToStaticMarkup(await Events({...props,searchParams:Promise.resolve({event:'new'})})),renderToStaticMarkup(await ChurchVisits({...props,searchParams:Promise.resolve({visit:'new'})}))]){
+    assert.ok(html.includes(summaryTitle));assert.ok(/<button[^>]*type="button"[^>]*>/.test(html));
+   }
+   const {checkFacilityDates}=await import('../app/[locale]/facility-date-action.ts');
+   assert.ok(Array.isArray((await checkFacilityDates('2027-01-12','2027-01-16',String(week),'camp',true)).items));
+   const {RentalMeals}=await import('../app/[locale]/rentals/rental-meals.tsx');
+   const sharedMeals=[{day:'2027-02-10',meal:'lunch' as const,portions:50,unit_cents:0,notes:'',needs:{food:'none' as const,diet:'none' as const,groups:[]}},{day:'2027-02-10',meal:'dinner' as const,portions:50,unit_cents:0,notes:'',needs:{food:'none' as const,diet:'none' as const,groups:[]}}];
+   const mealsHtml=renderToStaticMarkup(createElement(RentalMeals,{locale:locale as 'en'|'es',initial:sharedMeals,people:50}));
+   assert.equal((mealsHtml.match(/data-rental-field="meals\.0\.needs\.food"/g)??[]).length,1);assert.ok(!mealsHtml.includes('data-rental-field="meals.1.needs.food"'));assert.ok(!/<details[^>]*open/.test(mealsHtml));
+   assert.ok(mealsHtml.includes(locale==='en'?'Show meal schedule':'Mostrar horario de comidas'));
+   const emptyMealsHtml=renderToStaticMarkup(createElement(RentalMeals,{locale:locale as 'en'|'es',initial:[],people:50}));assert.ok(emptyMealsHtml.includes(locale==='en'?'No meals yet':'Aún no hay comidas'));
+   const {RentalOptions}=await import('../app/[locale]/rentals/rental-options.tsx');
+   const optionsHtml=renderToStaticMarkup(createElement(RentalOptions,{locale:locale as 'en'|'es',lodging:{overnight:true,male:7,female:5,roomGroups:{'10':'male'}},rooms:[{id:10,name:'Fictional designated cabin',beds:12,active:true}],selected:[10],services:{bonfire:false,privateRoom:false,slideClimbing:true,snackShop:false,audiovisual:false,cleaningDishwashing:true}}));
+   assert.ok(optionsHtml.includes('data-rental-field="lodging.male"'));assert.ok(optionsHtml.includes('data-rental-field="lodging.female"'));assert.ok(optionsHtml.includes('data-rental-field="roomGroup.10"'));
+   assert.ok(!optionsHtml.includes('name="slideWeeks"'));
+   assert.ok(optionsHtml.includes(locale==='en'?'Snack shop':'Kiosco'));assert.ok(optionsHtml.includes(locale==='en'?'Cleaning and dishwashing — required':'Limpieza y lavado de platos — obligatorio'));
+   assert.ok(!/<input[^>]*type="checkbox"[^>]*name="cleaning/.test(optionsHtml));
+   const rentalHtml=renderToStaticMarkup(await Rentals({...props,searchParams:Promise.resolve({rental:rentalBooking})}));
+   assert.ok(rentalHtml.includes('/rentals/inquire'));
+   const {RentalCustomerPicker}=await import('../app/[locale]/rentals/customer-picker.tsx');
+   const emptyCustomerHtml=renderToStaticMarkup(createElement(RentalCustomerPicker,{locale:locale as 'en'|'es',customers:[]}));
+   for(const field of ['customerName','customerAddress','customerContact','customerPhone','customerEmail'])assert.ok(emptyCustomerHtml.includes('name="'+field+'"'));
+   assert.ok(emptyCustomerHtml.includes(locale==='en'?'The customer will be added to the directory when you save this booking.':'El cliente se agregará al directorio al guardar esta reserva.'));
+   const pendingPickerHtml=renderToStaticMarkup(createElement(RentalCustomerPicker,{locale:locale as 'en'|'es',customers:[{id:'existing',name:'Fictional school',address:'Sample',contact:'Sample',phone:'DEMO',email:'sample@example.test'}],current:{id:'pending',name:'Fictional school',address:'Request address',contact:'Request contact',phone:'REQUEST',email:'sample@example.test',in_directory:false}}));
+   assert.ok(pendingPickerHtml.includes(locale==='en'?'Use this customer':'Usar este cliente'));
+   assert.ok(pendingPickerHtml.includes('value="pending"'));assert.ok(pendingPickerHtml.includes('value="existing"'));
+
+   assert.ok(rentalHtml.includes(locale==='en'?'Prepare invitation email':'Preparar correo de invitación'));
+   const {RentalEmailComposer}=await import('../app/[locale]/rentals/email-composer.tsx');
+   const composerHtml=renderToStaticMarkup(createElement(RentalEmailComposer,{locale:locale as 'en'|'es',customers:[{id:'fixture-customer',name:'Fictional organization',contact:'Fictional contact',email:'fictional@example.test'}],initialCustomer:'fixture-customer',settings:{revision:0,catalog_url:'https://example.test/catalog',inquiry_url:''}}));
+   assert.ok(composerHtml.includes('value="Fictional organization"'));assert.ok(composerHtml.includes('value="Fictional contact"'));assert.ok(composerHtml.includes('value="fictional@example.test"'));
+   const {saveEmailSettings}=await import('../app/[locale]/rentals/email-actions.ts');
+   globals.rentalTestRole='kitchen';assert.equal((await saveEmailSettings(null,new FormData())).status,'denied');delete globals.rentalTestRole;
+   assert.ok(!rentalHtml.includes('value="deleteRental"'));assert.ok(rentalHtml.includes(locale==='en'?'protected by rental':'protegido por historial'));
+   const publicStaffHtml=renderToStaticMarkup(await Rentals({...props,searchParams:Promise.resolve({rental:inquirySubmitted.id!})}));
+   assert.ok(publicStaffHtml.includes(locale==='en'?'These contact details belong to this inquiry.':'Estos datos de contacto pertenecen a esta consulta.'));
+   assert.ok(!publicStaffHtml.includes('?customer='+((await db.query<{customer_id:string}>('SELECT customer_id FROM camp_rental WHERE id=$1',[inquirySubmitted.id])).rows[0].customer_id)));
+   assert.ok(publicStaffHtml.includes('value="deleteRental"'));assert.ok(/<input(?=[^>]*name="confirmDelete")(?=[^>]*required)[^>]*>/.test(publicStaffHtml));
+   const unusedCustomerHtml=renderToStaticMarkup(await Rentals({...props,searchParams:Promise.resolve({customer:unusedRentalCustomer})}));
+   assert.ok(unusedCustomerHtml.includes('value="deleteCustomer"'));assert.ok(unusedCustomerHtml.includes(locale==='en'?'cannot be undone':'no se puede deshacer'));
+   assert.ok(publicStaffHtml.includes(locale==='en'?'Possible existing customer':'Posible cliente existente'));assert.ok(publicStaffHtml.includes(locale==='en'?'An unpriced inquiry is not a free booking.':'Una consulta sin precio no es una reserva gratuita.'));
+   assert.ok(publicStaffHtml.includes('href="#rental-pricing"'));assert.ok(publicStaffHtml.includes(locale==='en'?'Prepare quote':'Preparar cotización'));
+   assert.ok(publicStaffHtml.includes('aria-controls="rental-pricing"'));assert.ok(publicStaffHtml.includes(locale==='en'?'Go to quote details':'Ir a los detalles de la cotización'));assert.ok(publicStaffHtml.includes('<h2 tabindex="-1">'));
+   assert.ok(!/<select name="state"/.test(publicStaffHtml));
+   const pricedInquiryHtml=renderToStaticMarkup(await Rentals({...props,searchParams:Promise.resolve({rental:tentativeRental})}));
+   assert.ok(pricedInquiryHtml.includes('name="state" value="quoted"'));assert.ok(pricedInquiryHtml.includes(locale==='en'?'Mark quoted':'Marcar como cotizada'));
+   assert.ok(/<form[^>]*noValidate/.test(rentalHtml));assert.ok(rentalHtml.includes(locale==='en'?'Minimum 50 people':'Mínimo 50 personas'));
+   assert.ok(rentalHtml.includes('Fictional school rental'));assert.ok(rentalHtml.includes(locale==='en'?'Reserved people':'Personas reservadas'));assert.ok(rentalHtml.includes('name="amend"'));assert.ok(rentalHtml.includes('rentals/agreement?rental='));
+   const agreementHtml=renderToStaticMarkup(await RentalAgreement({...props,searchParams:Promise.resolve({rental:rentalBooking,version:'1'})}));
+   const {default:RentalQuote}=await import('../app/[locale]/rentals/quote/page.tsx');
+   const quoteHtml=renderToStaticMarkup(await RentalQuote({...props,searchParams:Promise.resolve({rental:rentalBooking,version:'1'})}));
+   assert.ok(quoteHtml.includes(locale==='en'?'Rental quote':'Cotización de alquiler'));assert.ok(quoteHtml.includes(locale==='en'?'Payment schedule':'Calendario de pagos'));assert.ok(quoteHtml.includes(locale==='en'?'Prepare quote email':'Preparar correo de cotización'));assert.ok(quoteHtml.includes(locale==='en'?'Print / Save PDF':'Imprimir / Guardar PDF'));
+   assert.ok(agreementHtml.includes('Private billing address'));assert.ok(agreementHtml.includes('Fictional signer'));assert.ok(agreementHtml.includes('name="rentalVersion"'));assert.ok(agreementHtml.includes(locale==='en'?'Full billable days':'Días completos facturables'));
+   const receiptHtml=renderToStaticMarkup(await RentalReceipt({...props,searchParams:Promise.resolve({payment:String(rentalReceipt)})}));
+   assert.ok(receiptHtml.includes(locale==='en'?'Next payment':'Próximo pago'));assert.ok(receiptHtml.includes(locale==='en'?'Prepare receipt email':'Preparar correo de recibo'));
+   assert.ok(receiptHtml.includes('R-000001'));assert.ok(receiptHtml.includes('name="rentalPayment"'));
+   globals.rentalTestRole='kitchen';
+   assert.equal((await checkFacilityDates('2027-01-12','2027-01-16','','camp',true)).error,true);
+   const kitchenHtml=renderToStaticMarkup(await RentalKitchen({...props,searchParams:Promise.resolve({from:'2027-02-01',until:'2027-02-28'})}));
+   assert.ok(kitchenHtml.includes('Peanut allergy fixture'));assert.ok(kitchenHtml.includes('Gluten-free fixture'));assert.ok(kitchenHtml.includes(locale==='en'?'Meal Plan':'Plan de comidas'));assert.ok(!kitchenHtml.includes('Rental meal plan'));
+   assert.ok(kitchenHtml.includes(locale==='en'?'Standard portions':'Porciones estándar'));
+   const report=kitchenHtml.split('<article')[1];
+   for(const label of locale==='en'?['All meals','All activity types','All groups','All requirements','No text filter']:['Todas las comidas','Todos los tipos de actividad','Todos los grupos','Todas las necesidades','Sin filtro de texto'])assert.ok(report.includes(label));
+   assert.ok(report.indexOf('data-meal-results')<report.indexOf('data-meal-daily-summary'));
+   const queryReport=renderToStaticMarkup(await RentalKitchen({...props,searchParams:Promise.resolve({from:'2027-02-01',until:'2027-02-28',kind:'rental',meal:'lunch',group:'rental:'+rentalBooking,needs:'diet',needText:'gluten',scope:'confirmed'})})).split('<article')[1];
+   const mainTable=queryReport.match(/<table[^>]*data-meal-results[\s\S]*?<\/table>/)![0];
+   const dailyTable=queryReport.match(/<table[^>]*data-meal-daily-summary[\s\S]*?<\/table>/)![0];
+   for(const table of [mainTable,dailyTable])assert.ok(/<tfoot>[\s\S]*?<td>2<\/td><td>0<\/td><td>2<\/td>/.test(table));
+   assert.ok(mainTable.includes('Gluten-free fixture'));assert.ok(mainTable.includes('Peanut allergy fixture'));assert.ok(!mainTable.includes('Tentative picnic fixture'));assert.ok(!mainTable.includes(locale==='en'?'Standard portions':'Porciones estándar'));
+
+   const {MealNeedsEditor}=await import('../app/[locale]/rentals/meal-needs-editor.tsx');
+   const needsEditorHtml=renderToStaticMarkup(createElement(MealNeedsEditor,{locale:locale as 'en'|'es',index:0,portions:30,onChange(){}}));
+   assert.ok(needsEditorHtml.includes('data-rental-field="meals.0.needs.food"'));assert.ok(needsEditorHtml.includes('data-rental-field="meals.0.needs.diet"'));
+   assert.ok(needsEditorHtml.includes(locale==='en'?'Food allergies':'Alergias alimentarias'));assert.ok(needsEditorHtml.includes(locale==='en'?'Dietary requirements':'Necesidades alimentarias'));
+   assert.ok(!/<option(?=[^>]*value="none")(?=[^>]*selected)/.test(needsEditorHtml));
+   assert.ok(kitchenHtml.includes('Tentative picnic fixture'));assert.ok(kitchenHtml.includes(locale==='en'?'Estimated / tentative portions':'Porciones estimadas / tentativas'));
+   const confirmedKitchen=renderToStaticMarkup(await RentalKitchen({...props,searchParams:Promise.resolve({from:'2027-02-01',until:'2027-02-28',scope:'confirmed'})}));
+   assert.ok(!confirmedKitchen.split('<article')[1].includes('Tentative picnic fixture'));assert.ok(confirmedKitchen.includes('Fictional school rental'));
+   assert.ok(kitchenHtml.includes('Fictional kitchen instruction'));assert.ok(kitchenHtml.includes('Fictional school rental'));assert.ok(!kitchenHtml.includes('Private organizer'));assert.ok(!kitchenHtml.includes('private-billing@example.test'));assert.ok(!kitchenHtml.includes('Private billing address'));assert.ok(!/\$\d/.test(kitchenHtml));
+   await assert.rejects(()=>Rentals({...props,searchParams:Promise.resolve({rental:rentalBooking})}),new RegExp('/'+locale));
+   await assert.rejects(()=>RentalReceipt({...props,searchParams:Promise.resolve({payment:String(rentalReceipt)})}),new RegExp('/'+locale));
+   const {saveRental}=await import('../app/[locale]/rentals/actions.ts');assert.equal((await saveRental(null,rentalForm({operation:'state',id:rentalBooking}))).status,'denied');
+   assert.equal((await saveRental(null,rentalForm({operation:'deleteRental',id:rentalBooking,confirmDelete:'yes'}))).status,'denied');
+   delete globals.rentalTestRole;
    const html=renderToStaticMarkup(await StaffPage(props)),forms=html.match(/<form\b[\s\S]*?<\/form>/g)??[];
    const assignments=forms.filter(f=>f.includes('name="operation"')&&f.includes('value="assign"'));
    const normal=assignments.find(f=>!f.includes('name="overrideConfirmed"')),exception=assignments.find(f=>f.includes('name="overrideConfirmed"'));
@@ -129,5 +254,8 @@ test('bilingual assignment and staff review forms honor availability and role-sp
    assert.ok(!guideHtml.includes(t('volunteerConduct')));
    const split=cabinForm.indexOf('<details>');assert.ok(split>0);assert.ok(cabinForm.slice(0,split).includes('value="guide:'+available+'"'));assert.ok(!cabinForm.slice(0,split).includes('value="guide:'+unknown+'"'));assert.ok(cabinForm.slice(split).includes('value="guide:'+unknown+'"'));
   }
- }finally{hook.deregister();delete globals.availabilityRenderDb;await db.close();}
+  const {saveRental:deleteUnusedCustomer}=await import('../app/[locale]/rentals/actions.ts');
+  await assert.rejects(()=>deleteUnusedCustomer(null,rentalForm({operation:'deleteCustomer',id:unusedRentalCustomer,revision:1,actor:'Fixture staff',reason:'Unused fixture cleanup',confirmDelete:'yes',locale:'en'})),/\/en\/rentals\?status=deleted/);
+  assert.equal((await db.query('SELECT id FROM rental_customer WHERE id=$1',[unusedRentalCustomer])).rows.length,0);
+ }finally{hook.deregister();delete globals.availabilityRenderDb;delete globals.rentalTestRole;if(previousInquiryDemo===undefined)delete process.env.PDV_LOCAL_DEMO;else process.env.PDV_LOCAL_DEMO=previousInquiryDemo;if(previousInquirySecret===undefined)delete process.env.PDV_SESSION_SECRET;else process.env.PDV_SESSION_SECRET=previousInquirySecret;await db.close();}
 });

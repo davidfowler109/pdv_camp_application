@@ -1,3 +1,6 @@
+import {CamperInsuranceForm} from "./insurance-form";
+import {camperInsurance} from "../../../../lib/camper-insurance";
+import {camperInsuranceCopy} from "../../../../lib/camper-insurance-fields";
 import { getCampTransport,transportNeedsReview,savedTransportLabel } from "../../../../lib/camp-transport";
 import { campTransportCopy } from "../../../../lib/camp-transport-copy";
 import { AppForm } from "../../app-form";
@@ -41,6 +44,7 @@ export default async function Page({ params, searchParams }: {
   );
   if (!rows.length) notFound();
   const r = rows[0], t = reviewCopy[locale];
+  const insurance=await camperInsurance(db,r.id);
   const registration = registrationCopy[locale];
   const attachment = signedFormCopy[locale], payment = campPaymentCopy[locale];
   const canAttach = r.intake_channel === "paper" && r.signed_form_expires_on > panamaDate();
@@ -94,6 +98,7 @@ export default async function Page({ params, searchParams }: {
       {canAttach && attachments.length < signedFormMaxFiles &&
         <SignedFormUpload locale={locale} registration={r.id} limit={signedFormMaxFiles-attachments.length} />}
     </section>}
+    <section className="card"><h2>{camperInsuranceCopy[locale].title}</h2><CamperInsuranceForm key={insurance?.revision??0} locale={locale} id={r.id} record={insurance}/></section>
     <section className="card"><h2>{t.followupHeading}</h2><p>{t.followupHelp}</p>
       {form("followup",t.saveFollowup,<FollowUpFields key={JSON.stringify([r.followup,r.follow_up_reason])} locale={locale} date={r.followup} reason={r.follow_up_reason} />)}
     </section>

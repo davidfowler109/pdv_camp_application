@@ -28,13 +28,20 @@ test("registration shows signer details before consent, gates camper data, and d
   });
   try {
     const {RegistrationForm}=await import("../app/[locale]/registration-form.tsx");
+    const {CamperInsuranceFields}=await import("../app/[locale]/camper-insurance-fields.tsx");
+    for(const locale of ['en','es'] as const){
+      const fields=renderToStaticMarkup(createElement(CamperInsuranceFields,{locale}));
+      for(const name of ['governmentId','nationality'])assert.match(fields,new RegExp('<input(?=[^>]*name="'+name+'")(?=[^>]*required)(?=[^>]*value="")[^>]*>'));
+      assert.ok(fields.includes(locale==='en'?'Government ID or Passport Number':'Cédula o número de pasaporte'));
+      assert.ok(fields.includes(locale==='en'?'Nationality':'Nacionalidad'));
+    }
     for(const locale of ["en","es"] as const)for(const channel of ["online","desk","paper"] as const) {
       const html=renderToStaticMarkup(createElement(RegistrationForm,{locale,channel,id:"fictional",weeks:[]}));
       assert.match(html,/name="signer"/);assert.match(html,/name="signerRole"/);
       const checkbox=html.match(/<input[^>]*name="authorization"[^>]*>/)?.[0]??"";
       assert.match(checkbox,/required/);assert.doesNotMatch(checkbox,/checked/);
       assert.ok(html.indexOf('name="signer"')<html.indexOf('name="authorization"'));
-      for(const hidden of ["first","last","birth","food","recorder","helperRole","paperRoute"])assert.ok(!html.includes('name="'+hidden+'"'),channel+": gated "+hidden);
+      for(const hidden of ["first","last","birth","governmentId","nationality","food","recorder","helperRole","paperRoute"])assert.ok(!html.includes('name="'+hidden+'"'),channel+": gated "+hidden);
       assert.equal(html.includes('name="authorizedOn"'),channel==="paper");
       if(locale==="en") {
         assert.ok(html.includes(channel==="paper"?"Who signed the authorization":"Who is giving permission"));

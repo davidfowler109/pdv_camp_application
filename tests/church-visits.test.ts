@@ -9,7 +9,7 @@ import { roomConflict } from "../lib/facilities.ts";
 test("church visits share room reservations with camp and events", async t => {
   const db = new PGlite();
   try {
-    for (const file of ["001-foundation.sql","005-housing-inventory.sql","012-special-events.sql","018-church-visits.sql","019-church-visitor-registration.sql","020-church-visit-housing.sql","021-church-visit-attendance.sql","022-church-visit-itinerary.sql","018-church-visits.sql"]) {
+    for (const file of ["001-foundation.sql","005-housing-inventory.sql","012-special-events.sql","018-church-visits.sql","019-church-visitor-registration.sql","020-church-visit-housing.sql","021-church-visit-attendance.sql","022-church-visit-itinerary.sql","038-camp-rentals.sql","018-church-visits.sql"]) {
       await db.exec(await readFile(new URL("../db/"+file,import.meta.url),"utf8"));
     }
     await db.exec(`INSERT INTO building(id,name) VALUES(1,'Fictional building');

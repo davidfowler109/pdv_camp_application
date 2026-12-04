@@ -1,3 +1,4 @@
+import {FacilityDateSummary} from "../facility-date-summary";
 import { AppForm } from "../app-form";
 import { randomUUID } from "node:crypto";
 import Link from "../app-link";
@@ -79,6 +80,7 @@ export default async function Events({ params, searchParams }: {
         <label className="check"><input name="day" type="checkbox" defaultChecked={selected?.day_attendance ?? true} />{t.day}</label>
         <label className="check"><input name="overnight" type="checkbox" defaultChecked={selected?.overnight_attendance ?? true} />{t.overnight}</label>
         <label className="check"><input name="supervisor" type="checkbox" defaultChecked={selected?.supervisor_required ?? false} />{t.supervisor}</label>
+        <FacilityDateSummary locale={locale} id={selected?.id} kind="event"/>
         <fieldset><legend>{t.rooms}</legend><p className="muted">{t.choose}</p>
           <div className="dorms">{[...new Set(rooms.map(room => room.building))].map(building => <fieldset key={building}><legend>{building}</legend>
             {rooms.filter(room => room.building === building && (room.active || selected?.rooms.includes(room.id))).map(room => <label className="check" key={room.id}>

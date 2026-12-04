@@ -1,5 +1,6 @@
 "use server";
 
+import {writeCamperInsurance} from "../../lib/camper-insurance";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getDatabase } from "../../lib/database";
@@ -44,6 +45,8 @@ export async function submitRegistration(channel: IntakeChannel, _: Registration
         item.authorizationDate,item.signerRole,item.signer,JSON.stringify(item.details),today,item.photoPermission],
     );
     if (!inserted.rows.length) return "invalid";
+    const insuranceForm=new FormData();for(const [key,value]of Object.entries({id:item.id,revision:"0",actor:"Camper registration",reason:"Initial camper registration",...item.insurance}))insuranceForm.set(key,value);
+    if((await writeCamperInsurance(tx,insuranceForm)).status!=="saved")throw Error("Unable to save camper insurance");
     return "saved";
     });
     if(status!=="saved")return status;

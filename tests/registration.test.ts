@@ -13,6 +13,7 @@ function registration() {
   for (const [key, value] of Object.entries({
     id:"952e8ec3-95ab-40ea-8ad2-d324c3eeab5e", week:"1", authorization:"yes", signerRole:"guardian",
     signer:"Laura", signerRelationship:"Mother", first:"Isabel", last:"Mora", birth:"2014-06-04", group:"female",
+    governmentId:"DEMO-ID-0000123",nationality:"Panamanian",
     home:"Last house past the church", contact:"Laura", relationship:"Mother", contactRoute:"Through the pastor",
     helperRole:"pastor", helper:"Mateo", food:"none", diet:"none", medicationAllergy:"unknown", medication:"none", accommodation:"none",
     arrival:"bus", arrivalStop:"11111111-1111-4111-8111-111111111111", arrivalStopVersion:"1:1", departureStopVersion:"1:1", departure:"own", participation:"pending", photoPermission:"declined",
@@ -42,6 +43,18 @@ test("data consent is explicit while participation may remain pending", () => {
   assert.equal(item?.details.medicationAllergy, "unknown");
   form.delete("authorization");
   assert.equal(parseRegistration(form, "online", today), null);
+});
+
+test("each new camper requires insurance identity and nationality, stored outside operational details",()=>{
+ const form=registration();
+ for(const channel of ['online','desk','paper'] as const){
+  form.set('recorder','Fictional staff');form.set('authorizedOn',today);form.set('paperRoute','Fictional paper source');
+  const parsed=parseRegistration(form,channel,today);assert.ok(parsed);
+  assert.deepEqual(parsed.insurance,{governmentId:'DEMO-ID-0000123',nationality:'Panamanian'});
+  assert.equal(parsed.details.governmentId,undefined);assert.equal(parsed.details.nationality,undefined);
+  form.delete('governmentId');assert.equal(parseRegistration(form,channel,today),null);form.set('governmentId','DEMO-ID-0000123');
+  form.set('nationality','  ');assert.equal(parseRegistration(form,channel,today),null);form.set('nationality','Panamanian');
+ }
 });
 
 test("bus selections must belong to the selected week's configured journey and current version",()=>{

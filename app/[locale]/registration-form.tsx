@@ -1,5 +1,7 @@
 "use client";
 
+import {CamperInsuranceFields} from "./camper-insurance-fields";
+import {camperInsuranceCopy} from "../../lib/camper-insurance-fields";
 import { AppForm } from "./app-form";
 
 
@@ -107,6 +109,7 @@ export function RegistrationForm({ locale, channel, id, weeks, selectedWeek }: {
         {input("contact",t.contact)}{input("relationship",t.relationship)}{input("contactRoute",t.contactRoute)}
         {input("additionalContact",t.additionalContact,false)}{input("homeChurch",t.homeChurch,false)}
       </div></section>
+      <section className="card"><h2>{camperInsuranceCopy[locale].title}</h2><CamperInsuranceFields locale={locale}/></section>
       <section className="card"><h2>{t.health}</h2><div className="grid">
         {healthFields.map(key => <Fragment key={key}>
           {choice(key,t[key],[["none",t.none],["yes",t.yes],["unknown",t.unknown]])}

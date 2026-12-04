@@ -1,3 +1,4 @@
+import {camperInsuranceCopy} from "../../../../lib/camper-insurance-fields";
 import { getCampTransport,activeTransport,transportStopLabel } from "../../../../lib/camp-transport";
 import { getDatabase } from "../../../../lib/database";
 import { healthFields, noticeVersion } from "../../../../lib/registration";
@@ -43,6 +44,7 @@ export default async function Printable({ params, searchParams }: {
           <div>{f.helperRole} *<br />{choices(f.noneHelper,f.family,f.pastor,f.staff)}</div>
           {line(f.helper+" ("+t.conditional+")")}
         </div></section>
+        <section><h2>{camperInsuranceCopy[locale].title}</h2><p>{camperInsuranceCopy[locale].help}</p><div className="paper-grid">{line(camperInsuranceCopy[locale].governmentId,true)}{line(camperInsuranceCopy[locale].nationality,true)}</div></section>
         <section><h2>{f.health}</h2><div className="paper-grid">
           {healthFields.map(key => <div key={key}>{f[key]} *<br />{choices(f.none,f.yes,f.unknown)}
             {line(f.details+" ("+(locale === "en" ? "if yes" : "si respondió sí")+")")}</div>)}

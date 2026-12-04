@@ -174,3 +174,5 @@ Each expense records its description, linked day and activity where applicable, 
 4. Transportation arrangements and daily itinerary with meal preparation counts.
 5. Expense estimates, group and personal budget summaries, and printable bilingual guidance.
 6. Rehearse a fictional ministry visit with both in-camp and off-site days. Confirm registration fields, privacy arrangements, church supervision details, headcount updates, and budget publication behavior with the customer.
+
+Date summary — Setup forms include the shared “What else is happening?” check for unsaved dates, showing overlapping camps, events, visits and rentals, with tentative rentals separate. Exclude the activity being edited. Open the Facilities Calendar in a separate tab at the selected start month. Camp week checks include the entire final day and allow same-day ranges. Changed dates require a fresh check. This is planning context, not a reservation or a camp-wide availability decision.

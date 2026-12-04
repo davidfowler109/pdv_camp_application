@@ -30,9 +30,13 @@ export async function changeLanguage(form: FormData) {
   const locale = localeOf(form);
   (await cookies()).set("pdv-language", locale, { path: "/", sameSite: "lax", maxAge: 31536000 });
   const section = string(form, "section");
+  const rental = string(form,"rental"), rentalVersion = string(form,"rentalVersion"), rentalPayment = string(form,"rentalPayment");
   const week = integer(form.get("week"), 1, 2147483647);
   const followups = string(form,"followups");
   const query = new URLSearchParams();
+  if(section.startsWith('rentals')&&/^[0-9a-f-]{36}$/i.test(rental))query.set('rental',rental);
+  if(['rentals/agreement','rentals/quote'].includes(section)&&/^\d{1,9}$/.test(rentalVersion))query.set('version',rentalVersion);
+  if(section==='rentals/receipt'&&/^\d{1,18}$/.test(rentalPayment))query.set('payment',rentalPayment);
   if (week) query.set("week",String(week));
   const receipt = string(form,"receipt");
   if (section === "register" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(receipt)) query.set("receipt",receipt);
@@ -50,7 +54,7 @@ export async function changeLanguage(form: FormData) {
   if (section.startsWith("overview") && /^(?:20\d\d|undated)$/.test(string(form,"season"))) query.set("season",string(form,"season"));
   const from = string(form,"from");
   if (from) query.set("from",from.slice(0,500));
-  redirect("/" + locale + (/^(?:overview(?:\/review)?|register|transport|housing|staff|facilities|church-visits(?:\/(?:attendance|housing|itinerary|visitors|(?:register|estimate)\/[0-9a-f-]{36}))?|events(?:\/(?:attendees|housing|register\/[0-9a-f-]{36}))?|health|check-in(?:\/dorms)?|departure(?:\/print)?|intake(?:\/(?:cabin-planning|scholarships|new|print|[0-9a-f-]{36}))?)$/.test(section) ? "/" + section : "") + (query.size ? "?" + query : ""));
+  redirect("/" + locale + (/^(?:overview(?:\/review)?|rentals(?:\/(?:agreement|quote|receipt|meals))?|register|transport|housing|staff|facilities|church-visits(?:\/(?:attendance|housing|itinerary|visitors|(?:register|estimate)\/[0-9a-f-]{36}))?|events(?:\/(?:attendees|housing|register\/[0-9a-f-]{36}))?|health|check-in(?:\/dorms)?|departure(?:\/print)?|intake(?:\/(?:cabin-planning|scholarships|new|print|[0-9a-f-]{36}))?)$/.test(section) ? "/" + section : "") + (query.size ? "?" + query : ""));
 }
 
 export async function login(form: FormData) {

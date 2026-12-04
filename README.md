@@ -79,3 +79,21 @@ Volunteer applications now include role-specific screening and three explicit ac
 Staff availability: restart the local demo for migration 031. Staff directory now records seasonal availability; assignment menus use available staff and provide recorded leadership exceptions. Existing assignments remain and missing availability is flagged.
 
 Camp rules acknowledgment is an explicit Camp Counselor review requirement with title, revision and HTTPS link or private PDF. Restart the local demo for migration 032. Existing applicants are not automatically opted in.
+
+Meal Plan combines camp, special events, church visits and rentals. Leadership can use Review meals to adjust quantities and add helpers/guests; kitchen staff see filtered totals and printable breakdowns. Restart the local application for migration 042. Apply db/042-combined-meal-plan.sql to hosted PostgreSQL after 038–041 before deployment. See docs/meal-plan-spec.md.
+
+Rental inquiries and bookings now include overnight male/female totals, cabin group designations and additional-service requests. Cleaning/dishwashing is required; service pricing is deferred. Restart locally for migration 043, or apply db/043-rental-lodging-services.sql after 042 to hosted PostgreSQL before deploying.
+
+Camp Rental → Prepare invitation email supports existing or new contacts, editable bilingual copy and shared Email settings for catalog/inquiry links. No email is sent automatically. Restart locally for migration 044; apply db/044-rental-email-settings.sql after 043 on hosted PostgreSQL before deployment.
+
+Rental quotes now include the $150 reservation payment, additional 50% installment due 14 days before arrival, and remaining balance due by the event start date. Confirmation requires the recorded reservation amount. Quotes and each numbered receipt offer Print / Save PDF and editable bilingual Text/HTML emails. Receipts preserve payment-time balances and next due dates; older documents remain historical. No new migration is required for this payment-schedule update.
+
+Rental package pricing now enforces minimum 50 people for new inquiries/current quotes, overnight quantity tiers, $20 day visits including one meal and cleaning, and known service prices. Staff saves recalculate from dates and headcount; excess payments after a reduction are retained with no refund. Restart locally for migration 045, or apply db/045-rental-package-pricing.sql after 044 on hosted PostgreSQL before deployment.
+
+Rental bookings can create a customer directly or reuse a suggested existing customer. New public inquiry contacts enter the customer directory only when staff confirm the booking; existing entries and issued documents are preserved. Restart locally for migration 046, or apply db/046-rental-customer-directory.sql after 045 on hosted PostgreSQL before deployment.
+
+Camper registration now requires the camper’s government ID/passport number and nationality for weekly insurance (camp campers only). Registration and Leadership can add/correct these on the camper review page; operational rosters do not contain the numbers. Restart locally for migration 047; hosted PostgreSQL requires db/047-camper-insurance.sql after 046. See PDV-009 in docs/sensitive-decisions.md for the camp-confirmed purpose and counsel review items.
+
+Rental invitation, quote and receipt HTML emails now share camp branding and formatted payment rows. Email settings include an optional public HTTPS logo image URL; leaving it blank uses the branded text header. Restart locally for migration 048; hosted PostgreSQL requires db/048-rental-email-branding.sql after 047.
+
+Rental quote updates now support flat-dollar leadership discounts, $20 day passes with date added/count, $10 extra meal portions, automatic included-meal reconciliation after time/date edits, and quote regeneration during active events. Restart locally for migration 049; hosted PostgreSQL requires db/049-rental-quote-adjustments.sql after 048. HTML emails use the camp-provided public Word of Life logo by default.

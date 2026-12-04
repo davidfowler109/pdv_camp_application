@@ -1,3 +1,4 @@
+import {FacilityDateSummary} from "../facility-date-summary";
 import { randomUUID } from "node:crypto";
 import Link from "../app-link";
 import { notFound, redirect } from "next/navigation";
@@ -88,6 +89,7 @@ export default async function ChurchVisits({params, searchParams}: {
         </div>
         <p className="muted">{t.countsHelp}</p>
         <label>{t.purpose} *<textarea name="purpose" maxLength={2000} required defaultValue={selected?.purpose} /></label>
+        <FacilityDateSummary locale={locale} id={selected?.id} kind="visit"/>
         <fieldset><legend>{f.rooms}</legend><p className="muted">{t.choose}</p>
           <div className="dorms">{[...new Set(rooms.map(room => room.building))].map(building => <fieldset key={building}><legend>{building}</legend>
             {rooms.filter(room => room.building === building && (room.active || selected?.rooms.includes(room.id))).map(room => <label className="check" key={room.id}>

@@ -1,0 +1,6 @@
+import type {RentalPricing} from '../../../lib/rental-pricing';
+import {rentalPricingCopy,rentalPriceLineLabel} from '../../../lib/rental-pricing-copy';
+export function PriceBreakdown({locale,pricing}:{locale:'en'|'es';pricing?:RentalPricing|null}){
+ if(!pricing)return null;const t=rentalPricingCopy[locale],money=(n:number)=>new Intl.NumberFormat(locale==='es'?'es-PA':'en-US',{style:'currency',currency:'USD'}).format(n/100);
+ return <section><h3>{t.title}</h3><div className="roster-scroll"><table className="roster-table"><thead><tr><th>{t.title}</th><th>{t.quantity}</th><th>{t.unit}</th><th>{t.total}</th></tr></thead><tbody>{pricing.lines.map((l,i)=><tr key={l.kind+':'+i}><td>{rentalPriceLineLabel(locale,pricing,l)}</td><td>{l.kind==='discount'?'—':l.quantity}</td><td>{l.kind==='cleaning'&&!l.included?t.cleaningRule:l.included?t.included:money(l.unit)}</td><td>{l.included?t.included:money(l.total)}</td></tr>)}</tbody>{pricing.version===3&&<tfoot><tr><th colSpan={3}>{t.subtotal}</th><td>{money(pricing.gross_total??pricing.total)}</td></tr><tr><th colSpan={3}>{t.total}</th><td>{money(pricing.total)}</td></tr></tfoot>}</table></div>{Boolean(pricing.discount_cents)&&<p><strong>{t.discountReason}:</strong> {pricing.discount_reason}</p>}<p>{t.refunds}</p></section>;
+}

@@ -1,4 +1,5 @@
 import Link from "../app-link";
+import {facilityBookings} from "../../../lib/facility-bookings";
 import { getDatabase } from "../../../lib/database";
 import { facilitiesCopy } from "../../../lib/facilities-copy";
 import { churchVisitsCopy } from "../../../lib/church-visits-copy";
@@ -7,7 +8,7 @@ import { requireReview, ReviewFrame } from "../intake/review-frame";
 import { FacilitiesMonthPicker } from "./month-picker";
 
 type Booking = {
-  id:string; kind:"camp"|"event"|"visit"; name:string; start:string; end:string; blocked_until:string; rooms:string[];
+  id:string; kind:"camp"|"event"|"visit"|"rental"; name:string; start:string; end:string; blocked_until:string; rooms:string[];
 };
 const days = 86400000;
 const isoDay = (ms:number) => new Date(ms).toISOString().slice(0,10);
@@ -31,27 +32,7 @@ export default async function Facilities({ params, searchParams }: {
   const base = "/"+locale+"/facilities?month=";
   const previousMonth = isoDay(Date.UTC(year,number-2,1)).slice(0,7);
   const nextMonth = isoDay(next).slice(0,7);
-  const { rows } = await db.query<Booking>(
-    `SELECT * FROM (
-       SELECT w.id::text AS id,'camp' AS kind,w.name,w.starts_on::text AS start,w.ends_on::text AS end,
-         (w.ends_on+1)::text AS blocked_until,
-         ARRAY(SELECT b.name || ' · ' || d.name FROM weekly_dorm wd JOIN dorm d ON d.id=wd.dorm_id
-           JOIN building b ON b.id=d.building_id WHERE wd.week_id=w.id AND wd.in_service AND d.active ORDER BY b.name,d.id) AS rooms
-       FROM camp_week w WHERE w.starts_on IS NOT NULL AND w.ends_on IS NOT NULL
-       UNION ALL
-       SELECT e.id::text,'event',e.name,to_char(e.starts_at,'YYYY-MM-DD"T"HH24:MI'),to_char(e.ends_at,'YYYY-MM-DD"T"HH24:MI'),
-         to_char(e.ends_at+e.turnover_minutes*interval '1 minute','YYYY-MM-DD"T"HH24:MI'),
-         ARRAY(SELECT b.name || ' · ' || d.name FROM event_room_reservation er JOIN dorm d ON d.id=er.dorm_id
-           JOIN building b ON b.id=d.building_id WHERE er.event_id=e.id ORDER BY b.name,d.id)
-       FROM special_event e WHERE e.cancelled_at IS NULL
-       UNION ALL
-       SELECT v.id::text,'visit',v.name,to_char(v.starts_at,'YYYY-MM-DD"T"HH24:MI'),to_char(v.ends_at,'YYYY-MM-DD"T"HH24:MI'),
-         to_char(v.ends_at+v.turnover_minutes*interval '1 minute','YYYY-MM-DD"T"HH24:MI'),
-         ARRAY(SELECT b.name || ' · ' || d.name FROM visit_room_reservation vr JOIN dorm d ON d.id=vr.dorm_id
-           JOIN building b ON b.id=d.building_id WHERE vr.visit_id=v.id ORDER BY b.name,d.id)
-       FROM church_visit v WHERE v.cancelled_at IS NULL
-     ) bookings ORDER BY start,name,id`,
-  );
+  const rows = await facilityBookings(db);
   function intersects(booking:Booking,start:string,end:string) {
     return booking.start < end && booking.blocked_until > start;
   }
@@ -59,7 +40,7 @@ export default async function Facilities({ params, searchParams }: {
   const upcoming = rows.find(item => item.start.slice(0,10)>today)?.start.slice(0,7);
   function bookingLabel(item:Booking) {
     const link = item.kind === "camp" ? "/"+locale+"?week="+item.id : role === "leadership"
-      ? "/"+locale+(item.kind === "visit" ? "/church-visits?visit=" : "/events?event=")+item.id : null;
+      ? "/"+locale+(item.kind === "rental" ? "/rentals?rental=" : item.kind === "visit" ? "/church-visits?visit=" : "/events?event=")+item.id : null;
     return link ? <Link href={link}>{item.name}</Link> : item.name;
   }
   return <ReviewFrame locale={locale} section="facilities" title={t.calendar} month={month}>
@@ -89,7 +70,7 @@ export default async function Facilities({ params, searchParams }: {
     </section>
     <section className="card"><h2>{t.summary}</h2>
       {listed.length ? <ul>{listed.map(item => <li key={item.kind+item.id}>
-        <strong>{bookingLabel(item)}</strong> · {item.kind === "camp" ? t.camp : item.kind === "visit" ? churchVisitsCopy[locale].title : t.event} · {localTime(item.start)} – {localTime(item.end)}
+        <strong>{bookingLabel(item)}</strong> · {item.kind === "rental" ? (locale==='es'?'Alquiler del campamento':'Camp Rental') : item.kind === "camp" ? t.camp : item.kind === "visit" ? churchVisitsCopy[locale].title : t.event} · {localTime(item.start)} – {localTime(item.end)}
         {item.kind !== "camp" && item.end !== item.blocked_until && <> · {t.cleanUntil}: {localTime(item.blocked_until)}</>}
         {item.rooms.length ? <details><summary>{t.roomCount}: {item.rooms.length}</summary><ul>{item.rooms.map((room,index) => <li key={room+"-"+index}>{room}</li>)}</ul></details> : <div>{t.noRooms}</div>}
       </li>)}</ul> : <p>{t.none}</p>}

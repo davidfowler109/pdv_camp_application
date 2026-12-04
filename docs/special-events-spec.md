@@ -63,3 +63,5 @@ Support occasional events at the facility outside the camp program. Special Even
 4. Rehearse with a fictional conference. Add basic arrival, checkout, and staffing as needed for the rehearsal.
 
 Before a live event, confirm room inventory and timing, any private-room and lodging fee rules, which staff can reserve rooms and publish assignments, and the event's privacy notice and retention requirements. Keep events involving minors outside the adult pilot until the camp defines the applicable permissions and supervision workflow.
+
+Date summary — Setup forms include the shared “What else is happening?” check for unsaved dates, showing overlapping camps, events, visits and rentals, with tentative rentals separate. Exclude the activity being edited. Open the Facilities Calendar in a separate tab at the selected start month. Camp week checks include the entire final day and allow same-day ranges. Changed dates require a fresh check. This is planning context, not a reservation or a camp-wide availability decision.
