@@ -1,4 +1,6 @@
 import {FacilityDateSummary} from "./facility-date-summary";
+import {WeekCouponSelector,type TemplateOption} from './intake/scholarships/coupon-controls';
+import {couponTemplateColumns} from '../../lib/scholarship-coupons';
 import { cabinPlanningCopy } from "../../lib/cabin-planning-copy";
 import { staffAvailability,staffRoleEligible,type StaffAvailability } from "../../lib/staff-availability";
 import { staffAvailabilityCopy } from "../../lib/staff-availability-copy";
@@ -24,7 +26,7 @@ import { housingCopy } from "../../lib/housing-copy";
 import { availability, camperBedCapacity, integer } from "../../lib/housing";
 import { currentRole, roles } from "../../lib/session";
 
-type Week = { cabin_age_group_size:number; id: number; name: string; minimum_age: number; maximum_age: number|null; capacity: number; fee_cents: number | null; early_bird_cents:number|null; early_deadline:string|null; award_limit: number; start: string|null; end: string|null };
+type Week = { coupon_template_id:string|null; cabin_age_group_size:number; id: number; name: string; minimum_age: number; maximum_age: number|null; capacity: number; fee_cents: number | null; early_bird_cents:number|null; early_deadline:string|null; award_limit: number; start: string|null; end: string|null };
 type Staff = { id: number; name: string; skills:string[]; active:boolean; adult: boolean; cabin_ids:number[];availability?:StaffAvailability };
 type Dorm = {
   id: number; name: string; building: string; physical_beds: number; usable_beds: number; override_beds: number|null; active:boolean; needs_cleaning:boolean; configured:boolean;
@@ -100,10 +102,12 @@ export default async function Page({ params, searchParams }: {
   let availableWeeks: Week[] = [];
   let dorms: Dorm[] = [];
   let staff: Staff[] = [];
+  let couponTemplates:TemplateOption[]=[];
 
   if (editable || role === "registration") {
     try {
       const db = await getDatabase();
+      couponTemplates=(await db.query<TemplateOption>('SELECT '+couponTemplateColumns+' FROM scholarship_coupon_template ORDER BY created_at DESC,id')).rows;
       const weeks = await db.query<Week>("SELECT *,starts_on::text AS start,ends_on::text AS end,early_bird_ends_on::text AS early_deadline FROM camp_week ORDER BY starts_on NULLS LAST,id");
       if (weeks.rows.length) {
         availableWeeks = weeks.rows;
@@ -171,6 +175,7 @@ export default async function Page({ params, searchParams }: {
             selected={week.id} label={t.week} submitLabel={locale === "en" ? "View week" : "Ver semana"} />}
           <p>{week.name} · {t.capacity} {week.capacity} · {review.fee}: {week.fee_cents === null ? review.noFee : formatMoney(week.fee_cents,locale)}</p>
           {!editable ? <p>{t.reader}</p> : <WeekForm key={"week-form-" + week.id} locale={locale} week={week} />}
+          {editable&&<WeekCouponSelector key={'coupon-'+week.id} locale={locale} week={week.id} selected={week.coupon_template_id} templates={couponTemplates}/>}
         </section>
         <p><Link className="action-link secondary" href={"/"+locale+"/intake/cabin-planning?week="+week.id+"&from=week"}>{cabinPlanningCopy[locale].title}</Link></p>
         <h2 id="weekly-dorm-setup">{h.weeklyTeam}</h2>

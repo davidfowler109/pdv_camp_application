@@ -1,0 +1,137 @@
+{
+  "font": "C:/Windows/Fonts/arialbd.ttf",
+  "profiles": {
+    "children-2027": {
+      "input": "../SCHOLARSHIPS CHILDREN 2027.xlsx",
+      "sheet": "children",
+      "columns": {
+        "organization": "A",
+        "quantity": "B",
+        "familyPays": "C",
+        "expiration": "D",
+        "week": "E"
+      },
+      "template": "templates/children-2027.png",
+      "templateSize": [
+        1024,
+        1024
+      ],
+      "weeks": {
+        "12-16 Enero": {
+          "start": "2027-01-12",
+          "end": "2027-01-16",
+          "label": "January 12–16, 2027",
+          "labelEs": "12–16 DE ENERO DE 2027"
+        }
+      },
+      "fields": {
+        "week": {
+          "box": [
+            399,
+            490,
+            837,
+            523
+          ],
+          "size": 27,
+          "color": "#0C143A"
+        },
+        "code": {
+          "box": [
+            400,
+            548,
+            837,
+            582
+          ],
+          "size": 34,
+          "color": "#0C143A"
+        },
+        "amount": {
+          "box": [
+            499,
+            602,
+            650,
+            626
+          ],
+          "size": 27,
+          "color": "#FFFFFF"
+        },
+        "expiration": {
+          "box": [
+            395,
+            691,
+            556,
+            710
+          ],
+          "size": 22,
+          "color": "#FFFFFF"
+        }
+      }
+    },
+    "youth-2027": {
+      "input": "../SCHOLARSHIPS YOUTH 2027.xlsx",
+      "sheet": "youth",
+      "columns": {
+        "organization": "A",
+        "quantity": "B",
+        "familyPays": "C",
+        "expiration": "D",
+        "week": "E"
+      },
+      "template": "templates/youth-2027.png",
+      "templateSize": [
+        1024,
+        1024
+      ],
+      "weeks": {
+        "10-14 Febrero": {
+          "start": "2027-02-10",
+          "end": "2027-02-14",
+          "label": "February 10–14, 2027",
+          "labelEs": "10–14 DE FEBRERO DE 2027"
+        }
+      },
+      "fields": {
+        "week": {
+          "box": [
+            407,
+            475,
+            830,
+            510
+          ],
+          "size": 27,
+          "color": "#000000"
+        },
+        "code": {
+          "box": [
+            410,
+            541,
+            830,
+            577
+          ],
+          "size": 34,
+          "color": "#000000"
+        },
+        "amount": {
+          "box": [
+            491,
+            602,
+            660,
+            626
+          ],
+          "size": 27,
+          "color": "#000000"
+        },
+        "expiration": {
+          "box": [
+            383,
+            696,
+            562,
+            718
+          ],
+          "size": 22,
+          "color": "#000000"
+        }
+      }
+    }
+  }
+}

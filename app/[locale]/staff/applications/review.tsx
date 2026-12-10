@@ -76,6 +76,7 @@ function ApplicationReviewRecord({locale,app:initialApp,members,missing:initialM
           <p className="notice" role="status">{campRulesIdentity(preparation)!==campRulesIdentity(app.preparation)?t('campRulesSaveFirst'):campRulesAcknowledged(app.preparation,app.data)?t('campRulesAcknowledged')+' · '+app.preparation.campRulesRevision+' · '+app.data.campRulesAcknowledgedAt:t('campRulesWaiting')}</p>
         </>}
       </fieldset>}
+      {app.role==='volunteer'&&<h3>{t('completedRequirementsVerification')}</h3>}
       {checks.map(key=><label className="check" key={key}><input type="checkbox" checked={preparation[key]==='yes'} onChange={e=>setPreparation(p=>({...p,[key]:e.target.checked?'yes':''}))}/>{label(key)}</label>)}
       {(app.role!=='volunteer'||preparation.referenceRequired==='yes'?['referenceSource','screeningNotes']:['screeningNotes']).map(key=><label key={key}>{label(key)}<textarea maxLength={2000} value={preparation[key]??''} onChange={e=>setPreparation(p=>({...p,[key]:e.target.value}))}/></label>)}
       {app.status==='approved'&&!app.ready&&missing.length>0&&<p className="notice">{t('incomplete')} {missing.map(label).join(' · ')}</p>}

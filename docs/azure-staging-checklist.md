@@ -43,3 +43,11 @@ Record results and issues against the tested commit. Re-run affected workflows a
 - [Azure App Service deployment from GitHub](https://learn.microsoft.com/en-us/azure/app-service/deploy-github-actions)
 - [Azure Database for PostgreSQL deployment from GitHub](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/how-to-deploy-github-action)
 - [Azure budgets](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
+
+## Individual Microsoft access for the fictional Azure pilot
+
+App Service authentication must remain enabled and require sign-in, with Enterprise application assignment required. Define a user app role with value `leadership` (Camp Leadership), then assign the invited reviewer to it. The app accepts exactly one known role from the App Service principal header only when `PDV_TRUST_APP_SERVICE_AUTH=1`, `PDV_ENTRA_TENANT_ID`, and `PDV_ENTRA_APP_ID` are configured. Azure strips caller-supplied identity headers. Never enable this trust mode on a directly reachable server. Missing, malformed, wrong-tenant, wrong-audience, and ambiguous role claims do not grant a role. Existing fictional role-cookie logins remain available behind the Azure access gate for reviewers without an assigned app role; local demo behavior is unchanged. Sign out and back in after a role assignment to refresh Microsoft claims.
+
+This maps individual sign-in to application permissions; it does not replace all free-text action-history attribution or complete production identity/retention readiness. Invitation redemption must be completed by the invited reviewer. Preserve existing redirect URIs, reviewer assignments, and authentication settings.
+
+References: [App Service principal claims](https://learn.microsoft.com/en-us/azure/app-service/configure-authentication-user-identities), [Microsoft guest invitations](https://learn.microsoft.com/graph/api/resources/invitation).

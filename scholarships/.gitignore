@@ -1,0 +1,4 @@
+# Distribution workbooks and packages contain real scholarship codes. Keep them local.
+/*.xlsx
+/*.zip
+/ALL ORGANIZATION*/

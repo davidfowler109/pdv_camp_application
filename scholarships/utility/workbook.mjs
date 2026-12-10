@@ -1,0 +1,51 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+const require=createRequire(path.join(process.env.SCHOLARSHIP_ARTIFACT_MODULES,'../package.json'));
+const {Workbook,SpreadsheetFile}=await import(pathToFileURL(require.resolve('@oai/artifact-tool')).href);
+const batch=JSON.parse(await fs.readFile(process.argv[2],'utf8'));
+const destination=process.argv[3];
+const wb=Workbook.create(),codes=wb.worksheets.add('Scholarship codes'),summary=wb.worksheets.add('Allocation summary');
+const records=batch.allocations.flatMap(a=>a.codes.map(code=>[a.organization,code,a.familyPaysCents/100,new Date(a.expiresOn+'T00:00:00Z'),a.weekLabel,a.allocationId]));
+const end=records.length+6,allocationEnd=batch.allocations.length+6,total=allocationEnd+2;
+function style(sheet,title,last,lastRow,widths){
+ sheet.showGridLines=false;
+ sheet.getRange(`A1:${last}${lastRow}`).format.font={name:'Helvetica Neue',size:10,color:'#203448'};
+ sheet.getRange(`A1:${last}${lastRow}`).format.verticalAlignment='center';
+ sheet.getRange(`B6:${last}${lastRow}`).format.rowHeight=14;
+ sheet.getRange('B2').values=[[title]];
+ sheet.getRange('B2').format.font={name:'Helvetica Neue',size:14,bold:true,color:'#233B50'};
+ sheet.getRange(`B2:${last}2`).format.borders={bottom:{style:'thin',color:'#B9CCD6'}};
+ sheet.getRange('B3').values=[[sheet.name]];
+ sheet.getRange('B5').values=[['Family pays is the amount owed per scholarship, not the discount.']];
+ sheet.getRange(`B6:${last}6`).format.fill='#F2F2F2';
+ sheet.getRange(`B6:${last}6`).format.font={name:'Helvetica Neue',size:10,bold:true,color:'#233B50'};
+ sheet.getRange(`B6:${last}6`).format.horizontalAlignment='center';
+ sheet.getRange(`B6:${last}6`).format.wrapText=true;
+ for(const[c,width]of Object.entries(widths))sheet.getRange(`${c}:${c}`).format.columnWidth=width;
+ sheet.getRange('A:A').format.columnWidth=2.83203125;
+ sheet.freezePanes.freezeRows(6);sheet.freezePanes.freezeColumns(2);
+}
+style(codes,'Camp scholarship codes','G',end,{B:34,C:18,D:21,E:18,F:29,G:43});
+codes.getRange('B6:G6').values=[['Organization / group','Scholarship code','Family pays (USD)','Expiration date','Camp week','Allocation ID']];
+codes.getRange(`B7:G${end}`).values=records;
+codes.getRange(`C7:C${end}`).setNumberFormat('@');codes.getRange(`D7:D${end}`).setNumberFormat('"$"#,##0.00');codes.getRange(`E7:E${end}`).setNumberFormat('yyyy-mm-dd');codes.getRange(`D7:E${end}`).format.horizontalAlignment='right';
+codes.tables.add(`B6:G${end}`,true,'IssuedScholarships');
+style(summary,'Scholarship allocation summary','J',total,{B:34,C:23,D:21,E:18,F:29,G:18,H:18,I:43,J:20});
+summary.getRange('B6:J6').values=[['Organization / group','Scholarships allocated','Family pays (USD)','Expiration date','Camp week','Camp start date','Camp end date','Allocation ID','Codes generated']];
+summary.getRange(`B7:I${allocationEnd}`).values=batch.allocations.map(a=>[a.organization,a.quantity,a.familyPaysCents/100,new Date(a.expiresOn+'T00:00:00Z'),a.weekLabel,new Date(a.weekStartsOn+'T00:00:00Z'),new Date(a.weekEndsOn+'T00:00:00Z'),a.allocationId]);
+summary.getRange(`J7:J${allocationEnd}`).formulas=batch.allocations.map((a,i)=>[`=COUNTIFS('Scholarship codes'!$G$7:$G$${end},I${i+7})`]);
+summary.getRange(`B${total}`).values=[['Total scholarships']];summary.getRange(`C${total}`).formulas=[[`=SUM(C7:C${allocationEnd})`]];summary.getRange(`J${total}`).formulas=[[`=SUM(J7:J${allocationEnd})`]];
+summary.getRange(`B${total}:J${total}`).format.font.bold=true;
+summary.getRange(`B${total}:J${total}`).format.borders={top:{style:'thin',color:'#B9CCD6'}};
+summary.getRange(`D7:D${allocationEnd}`).setNumberFormat('"$"#,##0.00');
+for(const c of ['E','G','H'])summary.getRange(`${c}7:${c}${allocationEnd}`).setNumberFormat('yyyy-mm-dd');
+summary.getRange(`C7:E${total}`).format.horizontalAlignment='right';summary.getRange(`G7:J${total}`).format.horizontalAlignment='right';
+summary.tables.add(`B6:J${allocationEnd}`,true,'ScholarshipAllocations');
+wb.recalculate();
+for(const[sheet,name,last]of [[codes,'Codes preview.png','F'],[summary,'Allocations preview.png','H']]){
+ const preview=await wb.render({sheetName:sheet.name,range:`B2:${last}${Math.min(14,allocationEnd)}`,scale:1.5,format:'png'});
+ await fs.writeFile(path.join(path.dirname(destination),name),new Uint8Array(await preview.arrayBuffer()));
+}
+const output=await SpreadsheetFile.exportXlsx(wb);await output.save(destination);

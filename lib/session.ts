@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { appServiceRole } from "./app-service-role";
 
 export const roles = ["leadership", "registration", "guide", "health", "kitchen"] as const;
 export type Role = typeof roles[number];
@@ -39,6 +40,11 @@ export async function setSession(role: Role) {
 }
 
 export async function currentRole(): Promise<Role | null> {
+  if (process.env.PDV_TRUST_APP_SERVICE_AUTH === "1") {
+    const principal = (await headers()).get("x-ms-client-principal");
+    const role = appServiceRole(principal, process.env.PDV_ENTRA_TENANT_ID || "", process.env.PDV_ENTRA_APP_ID || "");
+    if (role) return role;
+  }
   const secret = demoSecret();
   const value = (await cookies()).get("pdv-session")?.value;
   if (!secret || !value) return null;

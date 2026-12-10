@@ -1,4 +1,7 @@
 import {AwardFields} from './award-fields';
+import {BatchCouponControls,type TemplateOption,type PackageOption} from './coupon-controls';
+import {couponCopy} from '../../../../lib/coupon-copy';
+import {couponTemplateColumns} from '../../../../lib/scholarship-coupons';
 import {scholarshipEmail} from '../../../../lib/scholarship-email';
 import {camperCost,type ScholarshipFee} from '../../../../lib/scholarship-pricing';
 import {panamaDate} from '../../../../lib/registration';
@@ -27,6 +30,7 @@ export default async function Page({ params, searchParams }: {
   const { locale, role } = await requireReview((await params).locale);
   const { status, week:requested, scope, batch:issuedBatch } = await searchParams;
   const db = await getDatabase();
+  const couponTemplates=(await db.query<TemplateOption>('SELECT '+couponTemplateColumns+' FROM scholarship_coupon_template ORDER BY created_at DESC,id')).rows;
   const weeks = (await db.query<Week>("SELECT id,name,starts_on::text AS start,ends_on::text AS end,award_limit,fee_cents,EXTRACT(YEAR FROM starts_on)::integer AS season_year FROM camp_week ORDER BY id")).rows;
   const week = weeks.find(item => String(item.id) === requested) ?? weeks[0];
   const t = reviewCopy[locale], s = scholarshipCopy[locale];
@@ -61,6 +65,7 @@ export default async function Page({ params, searchParams }: {
     dateStyle:"medium", timeStyle:"short", timeZone:"America/Panama",
   });
   const remaining = Math.max(0,limit-codes.length);
+  const couponPackages=codes.length?(await db.query<PackageOption&{batch_id:string}>(`SELECT p.id,p.batch_id,p.created_at::text,t.name AS template_name,t.version,p.snapshot->>'locale' AS locale FROM scholarship_coupon_package p JOIN scholarship_coupon_template t ON t.id=p.template_id WHERE p.batch_id=ANY($1::uuid[]) ORDER BY p.created_at DESC`,[[...batches.keys()]])).rows:[];
   function emailDraft(issued:Code,available:Code[]) {
     if (!issued.distributor_email || !available.length) return null;
     const body = scholarshipEmail(locale,scopeName,issued,available,fees);
@@ -76,6 +81,7 @@ export default async function Page({ params, searchParams }: {
   }
   return <ReviewFrame locale={locale} week={week?.id} scholarshipSeason={Boolean(season)}
     section="intake/scholarships" title={t.scholarships} status={status}>
+    <p><Link className="action-link secondary" href={'/'+locale+'/intake/scholarships/templates'}>{couponCopy[locale].manage}</Link></p>
     {week && <>
       {status === "seasonLimitError" && <p className="notice" role="alert">{s.seasonLimitError}</p>}
       <section className="card"><h2>{scopeName}</h2>
@@ -127,6 +133,7 @@ export default async function Page({ params, searchParams }: {
         {issued.distributor_email && <p>{issued.distributor_email}</p>}
         {issued.instructions && <p className="scholarship-instructions">{issued.instructions}</p>}
         {emailDraft(issued,available)}
+        <BatchCouponControls locale={locale} batch={issued.batch_id} season={Boolean(season)} templates={couponTemplates} packages={couponPackages.filter(p=>p.batch_id===issued.batch_id)}/>
         <h3>{t.availableToRedeem} ({available.length})</h3>
         {available.length > 0 && <ul>{available.map(code => <li key={code.code}>
           <code>{code.code}</code> · {formatMoney(code.value_cents,locale)}
