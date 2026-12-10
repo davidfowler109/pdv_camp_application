@@ -50,10 +50,20 @@ test('coupon APIs enforce permissions, retain template versions, preserve issued
   globals.couponRole='registration';const generation={operation:'generate',locale:'es',batch,actor:'Fictional Registrar'};
   const response=await post(generation);assert.equal(response.status,200,await response.clone().text());const id=(await response.json()).id;
   assert.equal((await(await post(generation)).json()).id,id);
+  const priorOrigins=process.env.PDV_PUBLIC_ORIGINS;
+  try {
+   process.env.PDV_PUBLIC_ORIGINS='https://camp.example.test';
+   const proxyPost=(origin:string)=>api.POST(new Request('http://0.0.0.0:8080/api/scholarship-coupons',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(generation)}));
+   const proxied=await proxyPost('https://camp.example.test');assert.equal(proxied.status,200);assert.equal((await proxied.json()).id,id);
+   assert.equal((await proxyPost('https://evil.example.test')).status,403);
+   assert.equal((await proxyPost('not a URL')).status,403);
+   globals.couponRole='guide';assert.equal((await proxyPost('https://camp.example.test')).status,403);globals.couponRole='registration';
+  } finally { if(priorOrigins===undefined)delete process.env.PDV_PUBLIC_ORIGINS;else process.env.PDV_PUBLIC_ORIGINS=priorOrigins; }
   const saved=(await db.query<{snapshot:{values:{amount:string}[]};archive:Uint8Array}>('SELECT snapshot,archive FROM scholarship_coupon_package WHERE id=$1',[id])).rows[0];
   assert.equal(saved.snapshot.values[0].amount,'15.00');const zip=await JSZip.loadAsync(saved.archive);assert.deepEqual(Object.keys(zip.files).sort(),['DEMO2345.jpg','DEMO2346.jpg']);
   assert.equal((await db.query<{n:number}>('SELECT count(*)::integer n FROM scholarship_code')).rows[0].n,2);assert.equal((await db.query('SELECT code FROM scholarship_code WHERE registration_id IS NOT NULL')).rows.length,0);
   await db.query('UPDATE camp_week SET fee_cents=9900 WHERE id=$1',[week]);assert.equal((await(await post(generation)).json()).id,id);
+
   await db.query("UPDATE camp_week SET ends_on='2027-01-17' WHERE id=$1",[week]);const changedId=(await(await post(generation)).json()).id;assert.notEqual(changedId,id);
   const oldDownload=await get('package='+id);assert.equal(oldDownload.headers.get('cache-control'),'private, no-store');assert.deepEqual(Buffer.from(await oldDownload.arrayBuffer()),Buffer.from(saved.archive));
   globals.couponRole='leadership';const nextVersion=(await(await upload(family)).json()).id;assert.notEqual(nextVersion,template);assert.equal((await db.query<{version:number}>('SELECT version FROM scholarship_coupon_template WHERE id=$1',[nextVersion])).rows[0].version,2);

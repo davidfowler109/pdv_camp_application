@@ -1,3 +1,4 @@
+import {hasApprovedOrigin} from '../../../lib/request-origin';
 import {currentRole} from '../../../lib/session';
 import {getDatabase} from '../../../lib/database';
 import {saveCouponTemplate,selectWeekCouponTemplate,generateCouponPackage} from '../../../lib/scholarship-coupons';
@@ -20,7 +21,7 @@ async function boundedBody(request:Request){
 }
 export async function POST(request:Request){
  const role=await currentRole();if(role!=='leadership'&&role!=='registration')return Response.json({error:'denied'},{status:403,headers});
- const origin=request.headers.get('origin');if(!origin||new URL(origin).host!==new URL(request.url).host)return Response.json({error:'denied'},{status:403,headers});
+ if(!hasApprovedOrigin(request))return Response.json({error:'denied'},{status:403,headers});
  try{
   const db=await getDatabase();let id:string|undefined;
   if(request.headers.get('content-type')?.startsWith('multipart/form-data')){
