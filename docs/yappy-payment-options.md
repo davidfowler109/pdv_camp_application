@@ -1,6 +1,6 @@
-# Yappy payment integration — deferred
+# Yappy payment integration
 
-Last discussed: December 2, 2026. The user has deferred payment implementation while other application work continues. No Yappy integration has been implemented or merchant credentials obtained.
+Updated December 11, 2026: merchant credentials are stored in Azure Key Vault and their App Service references resolve. The user authorized camper-registration integration and local testing first, with live payments disabled. Simulation and provider-adapter implementation, testing and UAT prerequisites are documented in [Yappy payment integration specification](yappy-payment-integration-spec.md). Real Yappy test-app enrollment and UAT credentials are still pending.
 
 ## Known camp arrangement
 

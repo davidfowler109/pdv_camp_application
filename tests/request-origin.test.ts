@@ -18,3 +18,13 @@ test('unconfigured local requests must match scheme, host and port exactly',()=>
  assert.equal(hasApprovedOrigin(new Request(local.url,{headers:{origin:'http://localhost:3001'}})),false);
  assert.equal(hasApprovedOrigin(req(publicOrigin)),false);
 });
+
+test('fictional demo accepts loopback aliases only with matching protocol, port and actual Host',()=>{
+ const local=(origin='http://localhost:3000',host='localhost:3000',url='http://127.0.0.1:3000/api/yappy')=>new Request(url,{headers:{origin,host,'x-forwarded-host':'localhost:3000'}});
+ assert.equal(hasApprovedOrigin(local(),undefined,true),true);
+ assert.equal(hasApprovedOrigin(local('http://127.0.0.1:3000','127.0.0.1:3000','http://localhost:3000/api/yappy'),undefined,true),true);
+ assert.equal(hasApprovedOrigin(local(),undefined,false),false);
+ for(const r of [local('http://localhost:3001','localhost:3001'),local('https://localhost:3000'),local('https://evil.example.test','evil.example.test'),local('http://localhost:3000','evil.example.test'),local('http://localhost:3000','localhost:3000','http://0.0.0.0:3000/api/yappy')])assert.equal(hasApprovedOrigin(r,undefined,true),false);
+ assert.equal(hasApprovedOrigin(local(),publicOrigin,true),false);
+ assert.equal(hasApprovedOrigin(local(),'',true),false);
+});

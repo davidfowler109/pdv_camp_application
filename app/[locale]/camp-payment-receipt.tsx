@@ -1,3 +1,6 @@
+import {YappyPaymentPanel} from './yappy-payment-panel';
+import {yappyConfig} from '../../lib/yappy-provider';
+import {currentRole} from '../../lib/session';
 import { notFound } from "next/navigation";
 import type { Locale } from "../../lib/copy";
 import { campPaymentCopy } from "../../lib/camp-payment-copy";
@@ -5,7 +8,8 @@ import { getDatabase } from "../../lib/database";
 import { formatMoney } from "../../lib/review-copy";
 
 export async function CampPaymentReceipt({id,locale}:{id:string;locale:Locale}) {
-  if (process.env.PDV_LOCAL_DEMO !== "1" ||
+  const config=yappyConfig();
+  if ((process.env.PDV_LOCAL_DEMO !== "1" && config?.mode!=="live") ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) notFound();
 
   const db = await getDatabase();
@@ -22,6 +26,8 @@ export async function CampPaymentReceipt({id,locale}:{id:string;locale:Locale}) 
   )).rows[0];
   if (!receipt) notFound();
 
+  const role=config&&config.mode!=="live"?await currentRole():null;
+  const showYappy=!!config&&(config.mode==="live"||role==="leadership"||role==="registration");
   const t = campPaymentCopy[locale];
   const due = receipt.fee === null ? null : Math.max(0,receipt.fee-receipt.paid-receipt.award);
   const account = process.env.PDV_BANK_ACCOUNT_NUMBER?.trim() || "XX-XX-XX-XXXXXX-X";
@@ -42,6 +48,7 @@ export async function CampPaymentReceipt({id,locale}:{id:string;locale:Locale}) 
       <p>{t.memo}</p>
       <p>{t.matching}</p>
     </section>}
+    {showYappy&&config&&<YappyPaymentPanel registration={id} locale={locale} mode={config.mode}/>}
     <p>{t.keep}</p>
   </>;
 }

@@ -1,5 +1,5 @@
 /** Match browser origins against server-configured public addresses behind a reverse proxy. */
-export function hasApprovedOrigin(request: Request, configured = process.env.PDV_PUBLIC_ORIGINS): boolean {
+export function hasApprovedOrigin(request: Request, configured = process.env.PDV_PUBLIC_ORIGINS, localDemo = process.env.PDV_LOCAL_DEMO === '1'): boolean {
   const origin = request.headers.get('origin');
   if (!origin) return false;
   try {
@@ -14,6 +14,13 @@ export function hasApprovedOrigin(request: Request, configured = process.env.PDV
       })) return false;
       return allowed.includes(origin);
     }
-    return origin === new URL(request.url).origin;
+    const internal = new URL(request.url);
+    if (origin === internal.origin) return true;
+    // next dev may build its URL with 127.0.0.1 while the browser uses localhost.
+    // Only accept that alias in the local fictional demo, on the exact same port.
+    const loopback = (host: string) => ['localhost', '127.0.0.1', '[::1]'].includes(host);
+    return localDemo && loopback(internal.hostname) && loopback(parsed.hostname)
+      && internal.protocol === parsed.protocol && internal.port === parsed.port
+      && request.headers.get('host')?.toLowerCase() === parsed.host;
   } catch { return false; }
 }
