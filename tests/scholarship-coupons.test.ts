@@ -60,7 +60,12 @@ test('coupon APIs enforce permissions, retain template versions, preserve issued
    globals.couponRole='guide';assert.equal((await proxyPost('https://camp.example.test')).status,403);globals.couponRole='registration';
   } finally { if(priorOrigins===undefined)delete process.env.PDV_PUBLIC_ORIGINS;else process.env.PDV_PUBLIC_ORIGINS=priorOrigins; }
   const saved=(await db.query<{snapshot:{values:{amount:string}[]};archive:Uint8Array}>('SELECT snapshot,archive FROM scholarship_coupon_package WHERE id=$1',[id])).rows[0];
-  assert.equal(saved.snapshot.values[0].amount,'15.00');const zip=await JSZip.loadAsync(saved.archive);assert.deepEqual(Object.keys(zip.files).sort(),['DEMO2345.jpg','DEMO2346.jpg']);
+    const englishResponse=await post({...generation,locale:'en'});assert.equal(englishResponse.status,200);const englishId=(await englishResponse.json()).id;assert.notEqual(englishId,id);
+  const englishSnapshot=(await db.query<{snapshot:{locale:string;values:{week:string;expiration:string}[]}}>('SELECT snapshot FROM scholarship_coupon_package WHERE id=$1',[englishId])).rows[0].snapshot;
+  assert.equal(englishSnapshot.locale,'en');assert.match(englishSnapshot.values[0].week,/Jan/);assert.match(englishSnapshot.values[0].expiration,/Dec/);
+  assert.equal((await post({...generation,locale:'fr'})).status,400);
+  assert.equal((await(await post(generation)).json()).id,id);
+assert.equal(saved.snapshot.values[0].amount,'15.00');const zip=await JSZip.loadAsync(saved.archive);assert.deepEqual(Object.keys(zip.files).sort(),['DEMO2345.jpg','DEMO2346.jpg']);
   assert.equal((await db.query<{n:number}>('SELECT count(*)::integer n FROM scholarship_code')).rows[0].n,2);assert.equal((await db.query('SELECT code FROM scholarship_code WHERE registration_id IS NOT NULL')).rows.length,0);
   await db.query('UPDATE camp_week SET fee_cents=9900 WHERE id=$1',[week]);assert.equal((await(await post(generation)).json()).id,id);
 
