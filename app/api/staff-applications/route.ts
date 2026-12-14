@@ -7,6 +7,7 @@ import { currentRole } from '../../../lib/session';
 import { ageOn,panamaDate,dateParts } from '../../../lib/registration';
 import { applicationId,applicationRoles,cleanApplicationData,hasApplicationToken,newApplicationToken,tokenHash,applicationProblems,applicantPreparationProblems,preparationProblems,campRulesDocumentProblems,applicationEvent,reviewApplication,applicationWeeks,correctApplication,type StaffApplication } from '../../../lib/staff-application';
 import { applicationJson } from '../../../lib/staff-application-request';
+import { hasApprovedOrigin } from '../../../lib/request-origin';
 import { volunteerFields,volunteerScreeningFields,volunteerAgreements,volunteerAgreementVersion,volunteerScreeningVersion } from '../../../lib/volunteer-application';
 
 export const runtime='nodejs';
@@ -23,7 +24,7 @@ export async function GET(request:Request){
 }
 export async function POST(request:Request){
   if(process.env.PDV_LOCAL_DEMO!=='1')return reply({},404);
-  if(request.headers.get('origin')!==new URL(request.url).origin)return reply({},403);
+  if(!hasApprovedOrigin(request))return reply({},403);
   if(Number(request.headers.get('content-length'))>65536)return reply({},413);
   try{
     const body=await applicationJson(request,65536);if(!body||typeof body!=='object')return reply({},400);

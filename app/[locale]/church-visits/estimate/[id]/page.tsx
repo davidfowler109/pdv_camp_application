@@ -32,6 +32,7 @@ export default async function SharedEstimate({params}: {params:Promise<{locale:s
     {staff && <p className="no-print"><Link href={"/"+locale+"/church-visits/itinerary?visit="+publication.visit_id}>{t.title}</Link></p>}
     <h1>{data.visit.name}</h1><p>{data.visit.church_name} · {data.visit.start} – {data.visit.end}</p>
     <p><strong>{t.estimate} · {t.version} {publication.version}</strong> · {t.publishedOn} {publication.date}</p>
+    <p className="notice">{data.qualification?.[locale] ?? t.qualification}</p>
     {publication.withdrawn_at && <p className="notice">{t.withdrawn}</p>}
     {publication.cancelled_at ? <p>{t.closed}</p> : <><PrintEstimate locale={locale} />
       <BudgetSummary locale={locale} budget={data.budget} countBasis={data.countBasis} extra={data.extra} shareGroupCosts={data.shareGroupCosts} />

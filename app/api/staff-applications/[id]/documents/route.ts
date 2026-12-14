@@ -4,6 +4,7 @@ import { currentRole } from '../../../../../lib/session';
 import { applicationId,hasApplicationToken,applicationEvent,removeStaffDocument,applicationWeeks,type StaffApplication } from '../../../../../lib/staff-application';
 import { ageOn } from '../../../../../lib/registration';
 import { applicationJson } from '../../../../../lib/staff-application-request';
+import { hasApprovedOrigin } from '../../../../../lib/request-origin';
 import { isSignedFormType,signedFormTypes,signedFormMaxBytes } from '../../../../../lib/signed-form';
 type Context={params:Promise<{id:string}>};
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -22,7 +23,7 @@ export async function GET(request:Request,{params}:Context){
   return new Response(new Uint8Array(doc.content),{headers:{...headers,'Content-Type':doc.content_type,'Content-Disposition':(doc.category==='rules'?'inline':'attachment')+'; filename="staff-document.'+signedFormTypes[doc.content_type].extension+'"'}});
 }
 export async function POST(request:Request,{params}:Context){
-  if(process.env.PDV_LOCAL_DEMO!=='1'||request.headers.get('origin')!==new URL(request.url).origin)return new Response(null,{status:403,headers});
+  if(process.env.PDV_LOCAL_DEMO!=='1'||!hasApprovedOrigin(request))return new Response(null,{status:403,headers});
   const {id}=await params;if(!applicationId.test(id))return new Response(null,{status:404,headers});
   // Bound the entire multipart request before parsing any file contents.
   const reader=request.body?.getReader();if(!reader)return new Response(null,{status:400,headers});
@@ -58,7 +59,7 @@ export async function POST(request:Request,{params}:Context){
   }catch{return new Response(null,{status:503,headers});}
 }
 export async function DELETE(request:Request,{params}:Context){
-  if(process.env.PDV_LOCAL_DEMO!=='1'||request.headers.get('origin')!==new URL(request.url).origin)return new Response(null,{status:403,headers});
+  if(process.env.PDV_LOCAL_DEMO!=='1'||!hasApprovedOrigin(request))return new Response(null,{status:403,headers});
   const {id}=await params;if(!applicationId.test(id))return new Response(null,{status:404,headers});
   try{
     const body=await applicationJson(request,8192);

@@ -9,7 +9,7 @@ import { PGlite } from '@electric-sql/pglite';
 test('staff application APIs protect reference confidentiality, review actions, revisions and document access',async()=>{
   const globals=globalThis as unknown as {staffApiTestDb?:PGlite;staffApiTestRole?:string|null};
   const db=new PGlite();globals.staffApiTestDb=db;globals.staffApiTestRole=null;
-  const previous=process.env.PDV_LOCAL_DEMO;process.env.PDV_LOCAL_DEMO='1';
+  const previous=process.env.PDV_LOCAL_DEMO,previousOrigins=process.env.PDV_PUBLIC_ORIGINS;process.env.PDV_LOCAL_DEMO='1';delete process.env.PDV_PUBLIC_ORIGINS;
   const hook=registerHooks({
     resolve(specifier,context,next){if(specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier))return next(specifier+'.ts',context);return next(specifier,context);},
     load(url,context,next){
@@ -22,6 +22,16 @@ test('staff application APIs protect reference confidentiality, review actions, 
     for(const file of (await readdir('db')).filter(n=>/^\d{3}-.+\.sql$/.test(n)).sort())await db.exec(await readFile('db/'+file,'utf8'));
     const week=(await db.query<{id:number}>("INSERT INTO camp_week(name,minimum_age,maximum_age,capacity,starts_on,ends_on) VALUES('Fictional week',7,11,200,'2027-01-12','2027-01-16') RETURNING id")).rows[0].id;
     const api=await import('../app/api/staff-applications/route.ts'),refs=await import('../app/api/staff-applications/reference/route.ts'),docs=await import('../app/api/staff-applications/[id]/documents/route.ts');
+    const adult={first:'Fictional',last:'Volunteer',birth:'1960-11-21',gender:'male',email:'fictional@example.test',phone:'34534534545',address:'Fictional address',dataSigner:'Fictional Volunteer',dataAuthority:'self',sharing:'yes'};
+    const start=(url:string,origin:string,host:string)=>new Request(url,{method:'POST',headers:{origin,host,'content-type':'application/json'},body:JSON.stringify({op:'start',season:2027,role:'volunteer',data:adult})});
+    assert.equal((await api.POST(start('http://127.0.0.1:3000/api/staff-applications','http://localhost:3000','localhost:3000'))).status,201);
+    process.env.PDV_PUBLIC_ORIGINS='https://camp.example.test';
+    assert.equal((await api.POST(start('http://0.0.0.0:8080/api/staff-applications','https://camp.example.test','internal:8080'))).status,201);
+    const attacker=start('http://0.0.0.0:8080/api/staff-applications','https://evil.example.test','internal:8080');
+    assert.equal((await api.POST(attacker.clone())).status,403);
+    assert.equal((await refs.POST(attacker.clone())).status,403);
+    assert.equal((await docs.POST(attacker.clone(),{params:Promise.resolve({id:'00000000-0000-4000-8000-000000000000'})})).status,403);
+    delete process.env.PDV_PUBLIC_ORIGINS;
     const request=(body:unknown)=>new Request('http://localhost/api/staff-applications',{method:'POST',headers:{origin:'http://localhost','content-type':'application/json'},body:JSON.stringify(body)});
     const initial={first:'Fictional',last:'Counselor',birth:'2010-01-01',gender:'female',email:'fictional@example.test',phone:'DEMO INITIAL PHONE',address:'Fictional initial address',dataSigner:'Fictional Guardian',dataAuthority:'self',sharing:'yes',medication:'PRIVATE_INITIAL_HEALTH',governmentId:'DO_NOT_STORE'};
     const wrongAuthority=await api.POST(request({op:'start',season:2027,role:'equipante',data:initial}));assert.equal(wrongAuthority.status,400);assert.ok((await wrongAuthority.json()).problems.includes('dataAuthority'));
@@ -206,5 +216,5 @@ test('staff application APIs protect reference confidentiality, review actions, 
     globals.staffApiTestRole='leadership';guideState=await reviewSnapshot(guideDraft.id);assert.equal((await api.POST(request({op:'staffReviewComplete',id:guideDraft.id,revision:guideState.revision,reason:'Staff assignments reviewed',confirmed:true}))).status,200);
     guideState=await reviewSnapshot(guideDraft.id);const guideReady=await api.POST(request({op:'saveReview',id:guideDraft.id,revision:guideState.revision,preparation:guideChecks,reason:'Applicant answers and independent screening reviewed',decision:'ready'}));assert.equal(guideReady.status,200);assert.equal((await guideReady.json()).application.ready,true);
     process.env.PDV_LOCAL_DEMO='0';assert.equal((await get()).status,404);
-  }finally{hook.deregister();if(previous===undefined)delete process.env.PDV_LOCAL_DEMO;else process.env.PDV_LOCAL_DEMO=previous;delete globals.staffApiTestDb;delete globals.staffApiTestRole;await db.close();}
+  }finally{hook.deregister();if(previous===undefined)delete process.env.PDV_LOCAL_DEMO;else process.env.PDV_LOCAL_DEMO=previous;if(previousOrigins===undefined)delete process.env.PDV_PUBLIC_ORIGINS;else process.env.PDV_PUBLIC_ORIGINS=previousOrigins;delete globals.staffApiTestDb;delete globals.staffApiTestRole;await db.close();}
 });

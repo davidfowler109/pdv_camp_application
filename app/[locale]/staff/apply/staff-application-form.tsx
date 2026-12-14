@@ -5,6 +5,7 @@ import { usePendingFeedback } from '../../pending-feedback';
 import type { ApplicationSeason } from '../../../../lib/staff-application';
 import Link from '../../app-link';
 import { ApplicationCorrections } from '../application-corrections';
+import { StaffApplicationProgress } from '../application-progress';
 import { StaffApplicationDocuments } from '../application-documents';
 import { volunteerAgreements,volunteerScreeningFields,volunteerProblems } from '../../../../lib/volunteer-application';
 import {staffScreeningProblems} from '../../../../lib/staff-screening';
@@ -122,7 +123,7 @@ export function StaffApplicationForm({locale,weeks,seasons,id,token,initialRole,
       <h2 id="staff-confirmation-title" tabIndex={-1} ref={confirmationHeading}>{t(record.status==='withdrawn'?'withdrawn':record.ready?'ready':preparationSent?'preparationReceived':record.status==='submitted'?'submissionTitle':record.status==='review'?'review':'decisionTitle')}</h2>
       <p><strong>{data.first} {data.last}</strong> · {t(role)} · {record.season}</p>
       <p><strong>{t('status')}: {t(record.ready?'ready':preparationSent?'preparationReceived':record.status)}</strong></p>
-      <p>{t(record.status==='withdrawn'?'withdrawnNext':record.ready?'readyNext':preparationSent?'preparationNext':record.status==='declined'?'decisionNext':'submissionNext')}</p>
+      <StaffApplicationProgress app={{status:record.status,ready:record.ready,data}} locale={locale}/>
       {message&&!['saved','copied','copyFailed'].includes(message)&&<p role="alert" className="notice">{t(message)}</p>}
       {record.note&&<p className="notice staff-answer">{record.note}</p>}
       <h3>{t('resume')}</h3><p>{t('resumeHelp')}</p>
@@ -135,6 +136,7 @@ export function StaffApplicationForm({locale,weeks,seasons,id,token,initialRole,
     {corrections}
   </div>;
   return <div className="registration-form">
+    <StaffApplicationProgress app={{status:record?.status??'draft',ready:record?.ready??false,data}} locale={locale}/>
     {staff&&<p><Link href={'/'+locale+'/staff/applications'}>{t('backApplications')}</Link></p>}
     {record&&<><h2>{data.first} {data.last}</h2><p>{t(role)} · {record.season}</p><p><strong>{t('status')}: {t(record.ready?'ready':record.status)}</strong></p><details><summary>{t('resume')}</summary><p>{t('resumeHelp')}</p><input aria-label={t('resume')} readOnly value={origin+resume}/><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.origin+resume);setMessage('copied');}catch{setMessage('copyFailed');}}}>{t('copy')}</button></details></>}
     <p className="staff-save-status" role="status" aria-live="polite" aria-atomic="true">{autosaving?t('saving'):message&&message!=='saved'?t(message):dirty.current?t('unsaved'):savedAt?t('saved')+' '+savedAt:'\u00a0'}</p>

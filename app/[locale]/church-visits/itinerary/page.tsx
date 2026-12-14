@@ -133,7 +133,7 @@ export default async function VisitItinerary({params,searchParams}: {
       {plan.costs.filter(cost => cost.archived_at).map(cost => <details key={cost.id}><summary>{cost.meal ? t[cost.meal] : cost.description}</summary><PlanForm locale={locale} label={t.restoreCost} reason>{fields("costRestore",cost.id)}</PlanForm></details>)}
     </details></section>}
     <section className="card"><h2>{t.published}</h2>
-      {!plan.visit.cancelled_at && <details><summary>{t.publish}</summary><p>{t.publishHelp}</p><PlanForm locale={locale} label={t.publish}>{fields("publish")}</PlanForm></details>}
+      {!plan.visit.cancelled_at && <details><summary>{t.publish}</summary><p>{t.publishHelp}</p><p className="notice">{t.qualification}</p><PlanForm locale={locale} label={t.publish}>{fields("publish")}</PlanForm></details>}
       {publications.length ? publications.map(item => <details key={item.id} open={item.id===publications[0].id}><summary>{t.version} {item.version} · {item.date} · {item.withdrawn_at ? t.withdrawn : item.revision===plan.visit.itinerary_revision ? t.current : t.changed}</summary>
         <p><Link href={base+"/estimate/"+item.id}>{t.openEstimate}</Link></p>{!item.withdrawn_at && <RegistrationLink locale={locale} path={base+"/estimate/"+item.id} label={t.link} />}
         {!plan.visit.cancelled_at && <details><summary>{item.withdrawn_at ? t.restoreEstimate : t.withdrawEstimate}</summary><PlanForm locale={locale} label={item.withdrawn_at ? t.restoreEstimate : t.withdrawEstimate} reason>

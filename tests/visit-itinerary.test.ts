@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { calculateVisitBudget,getVisitPlan,saveVisitPlan,visitPlanDays,type SharedVisitEstimate } from "../lib/visit-itinerary.ts";
 import { writeVisitor,changeVisitorStatus } from "../lib/church-visitors.ts";
+import { visitItineraryCopy } from "../lib/visit-itinerary-copy.ts";
 
 test("daily itinerary estimates preserve costs, meal quantities and published versions", async t => {
   const db=new PGlite(), visit=randomUUID(),other=randomUUID(),activity=randomUUID();
@@ -101,6 +102,7 @@ test("daily itinerary estimates preserve costs, meal quantities and published ve
       assert.equal((await save(publish)).status,"saved");
       const publications=(await db.query<{payload:SharedVisitEstimate}>("SELECT payload FROM visit_budget_publication WHERE visit_id=$1",[visit])).rows;
       assert.equal(publications.length,1);
+      assert.deepEqual(publications[0].payload.qualification,{en:visitItineraryCopy.en.qualification,es:visitItineraryCopy.es.qualification});
       assert.doesNotMatch(JSON.stringify(publications[0].payload),/PRIVATE_|private@example|Private planning notes/);
       const frozen=publications[0].payload.budget.totals.camp;
       assert.equal((await save(await cost(costIds[0],{description:"Breakfast",price:"7",meal:"breakfast",mealSource:"camp"}))).status,"saved");

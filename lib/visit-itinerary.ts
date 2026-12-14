@@ -4,6 +4,7 @@ import { visitIdPattern } from "./church-visits.ts";
 import { dateParts } from "./registration.ts";
 import { integer } from "./housing.ts";
 import { moneyCents } from "./review.ts";
+import { visitItineraryCopy } from "./visit-itinerary-copy.ts";
 
 export type Activity = {id:string;day:string;title:string;time:string|null;location:string;notes:string;archived_at:string|null};
 export type VisitCost = {
@@ -23,7 +24,7 @@ export type Budget = {
   allowances:{role:"student"|"adult"|"leader";count:number;collect:number;bring:number}[];
   meals:{day:string;meal:"breakfast"|"lunch"|"dinner";camp:number;packed:number;outside:number}[];
 };
-export type SharedVisitEstimate = {visit:VisitPlan["visit"];activities:Activity[];budget:Budget;extra:number;countBasis:"expected"|"registered";shareGroupCosts:boolean};
+export type SharedVisitEstimate = {visit:VisitPlan["visit"];activities:Activity[];budget:Budget;extra:number;countBasis:"expected"|"registered";shareGroupCosts:boolean;qualification?:{en:string;es:string}};
 export type ItineraryResult = {status:"saved"|"invalid"|"stale"|"closed"|"outsideDates"|"noteRequired"|"emptyDay"|"unavailable";day?:string};
 
 export function visitPlanDays(start:string,end:string) {
@@ -150,7 +151,8 @@ export async function saveVisitPlan(tx:Database,form:FormData):Promise<Itinerary
     publication=randomUUID();
     const version=(await tx.query<{next:number}>("SELECT COALESCE(max(version),0)+1 AS next FROM visit_budget_publication WHERE visit_id=$1",[visit])).rows[0].next;
     const payload:SharedVisitEstimate={visit:before.visit,activities:active,budget:calculateVisitBudget(before),extra:before.settings.personal_extra_cents,
-      countBasis:before.settings.count_basis,shareGroupCosts:before.settings.share_group_costs};
+      countBasis:before.settings.count_basis,shareGroupCosts:before.settings.share_group_costs,
+      qualification:{en:visitItineraryCopy.en.qualification,es:visitItineraryCopy.es.qualification}};
     await tx.query("INSERT INTO visit_budget_publication(id,visit_id,revision,version,payload) VALUES($1,$2,$3,$4,$5::jsonb)",[publication,visit,current.itinerary_revision,version,JSON.stringify(payload)]);
   } else if (operation==="estimateWithdraw" || operation==="estimateRestore") {
     if (!visitIdPattern.test(id) || !(await tx.query("SELECT id FROM visit_budget_publication WHERE id=$1 AND visit_id=$2",[id,visit])).rows.length) return {status:"invalid"};

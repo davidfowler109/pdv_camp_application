@@ -1,9 +1,10 @@
 import { getDatabase } from '../../../../lib/database';
 import { applicationId,hasApplicationToken,applicationEvent,type StaffApplication } from '../../../../lib/staff-application';
 import { applicationJson } from '../../../../lib/staff-application-request';
+import { hasApprovedOrigin } from '../../../../lib/request-origin';
 const headers={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'};
 export async function POST(request:Request){
-  if(process.env.PDV_LOCAL_DEMO!=='1'||request.headers.get('origin')!==new URL(request.url).origin)return new Response(null,{status:403,headers});
+  if(process.env.PDV_LOCAL_DEMO!=='1'||!hasApprovedOrigin(request))return new Response(null,{status:403,headers});
   try{
     if(Number(request.headers.get('content-length'))>20000)return new Response(null,{status:413,headers});
     const body=await applicationJson(request,20000),data:Record<string,string>={};
