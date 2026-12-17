@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../../../../lib/access-config";
 import { notFound } from 'next/navigation';
 import { isLocale } from '../../../../../lib/copy';
 import { getDatabase } from '../../../../../lib/database';
@@ -9,7 +10,7 @@ export const dynamic='force-dynamic';
 export const metadata={robots:{index:false,follow:false},referrer:'no-referrer'};
 export default async function Reference({params,searchParams}:{params:Promise<{locale:string;id:string}>;searchParams:Promise<{key?:string}>}){
   const {locale,id}=await params,q=await searchParams;
-  if(!isLocale(locale)||!applicationId.test(id)||process.env.PDV_LOCAL_DEMO!=='1')notFound();
+  if(!isLocale(locale)||!applicationId.test(id)||!publicFormsEnabled())notFound();
   const db=await getDatabase(),app=(await db.query<StaffApplication>('SELECT * FROM staff_application WHERE id=$1',[id])).rows[0];
   if(!app||!hasApplicationToken(app,q.key??'','reference'))notFound();
   const t=(key:string)=>staffApplicationText(locale,key);

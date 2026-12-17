@@ -81,6 +81,7 @@ export async function login(form: FormData) {
 
 export async function logout(form: FormData) {
   (await cookies()).delete("pdv-session");
+  if (process.env.PDV_TRUST_APP_SERVICE_AUTH === "1") redirect("/.auth/logout?post_logout_redirect_uri=" + encodeURIComponent("/"+localeOf(form)));
   redirect("/" + localeOf(form));
 }
 

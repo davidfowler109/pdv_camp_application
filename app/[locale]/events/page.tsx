@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../../lib/access-config";
 import {FacilityDateSummary} from "../facility-date-summary";
 import { AppForm } from "../app-form";
 import { randomUUID } from "node:crypto";
@@ -62,7 +63,7 @@ export default async function Events({ params, searchParams }: {
       </tr>)}</tbody>
     </table></section> : <p>{t.empty}</p>}
     {selected && <p><Link className="action-link" href={base+"/attendees?event="+selected.id}>{eventRegistrationCopy[locale].roster}</Link>{" "}<Link className="action-link secondary" href={base+"/housing?event="+selected.id}>{eventHousingCopy[locale].title}</Link>{" "}
-      {!selected.cancelled && process.env.PDV_LOCAL_DEMO === "1" && <Link href={base+"/register/"+selected.id}>{eventRegistrationCopy[locale].publicLink}</Link>}
+      {!selected.cancelled && publicFormsEnabled() && <Link href={base+"/register/"+selected.id}>{eventRegistrationCopy[locale].publicLink}</Link>}
     </p>}
     {selected?.cancelled && <section className="card"><h2>{selected.name}</h2><p>{t.cancelled}</p></section>}
     {editing && <section className="card"><h2>{creating ? t.add : t.edit}</h2>

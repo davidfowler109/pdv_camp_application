@@ -1,6 +1,7 @@
+import { productionAccess, demoLoginEnabled } from "./access-config";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { appServiceRole } from "./app-service-role";
+import { appServiceRole, appServiceIdentity } from "./app-service-role";
 
 export const roles = ["leadership", "registration", "guide", "health", "kitchen"] as const;
 export type Role = typeof roles[number];
@@ -17,7 +18,7 @@ function safeEqual(left: string, right: string) {
 
 function demoSecret() {
   const secret = process.env.PDV_SESSION_SECRET;
-  return process.env.PDV_LOCAL_DEMO === "1" && secret && secret.length >= 32 ? secret : undefined;
+  return demoLoginEnabled() && secret && secret.length >= 32 ? secret : undefined;
 }
 
 export function validDemoPassword(role: Role, password: string) {
@@ -42,13 +43,20 @@ export async function setSession(role: Role) {
 export async function currentRole(): Promise<Role | null> {
   if (process.env.PDV_TRUST_APP_SERVICE_AUTH === "1") {
     const principal = (await headers()).get("x-ms-client-principal");
-    const role = appServiceRole(principal, process.env.PDV_ENTRA_TENANT_ID || "", process.env.PDV_ENTRA_APP_ID || "");
+    const role = productionAccess() ? appServiceIdentity(principal, process.env.PDV_ENTRA_TENANT_ID || "", process.env.PDV_ENTRA_APP_ID || "")?.role : appServiceRole(principal, process.env.PDV_ENTRA_TENANT_ID || "", process.env.PDV_ENTRA_APP_ID || "");
     if (role) return role;
   }
+  if (productionAccess()) return null;
   const secret = demoSecret();
   const value = (await cookies()).get("pdv-session")?.value;
   if (!secret || !value) return null;
   const [role, expires, signature, extra] = value.split(".");
   if (!isRole(role) || !signature || extra || !/^\d+$/.test(expires) || Number(expires) <= Date.now()) return null;
   return safeEqual(signature, sign(role + "." + expires, secret)) ? role : null;
+}
+
+export async function currentIdentity() {
+  if (process.env.PDV_TRUST_APP_SERVICE_AUTH !== "1") return null;
+  return appServiceIdentity((await headers()).get("x-ms-client-principal"),
+    process.env.PDV_ENTRA_TENANT_ID || "", process.env.PDV_ENTRA_APP_ID || "");
 }

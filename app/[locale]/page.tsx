@@ -1,3 +1,4 @@
+import { demoLoginEnabled } from "../../lib/access-config";
 import {FacilityDateSummary} from "./facility-date-summary";
 import {WeekCouponSelector,type TemplateOption} from './intake/scholarships/coupon-controls';
 import {couponTemplateColumns} from '../../lib/scholarship-coupons';
@@ -160,14 +161,14 @@ export default async function Page({ params, searchParams }: {
       {status === "unavailable" && <p role="alert" className="notice">{t.unavailable}</p>}
       {!role ? <section className="card">
         <h2>{t.access}</h2>
-        {process.env.PDV_LOCAL_DEMO === "1" ? <AppForm action={login}>
+        {demoLoginEnabled() ? <AppForm action={login}>
           <input type="hidden" name="locale" value={locale} />
           <div className="grid">
             <label>{t.role}<select name="role">{roles.map(item => <option value={item} key={item}>{t[item]}</option>)}</select></label>
             <label>{t.password}<input name="password" type="password" autoComplete="current-password" required /></label>
           </div>
           <button>{t.login}</button>
-        </AppForm> : <p>{t.unavailable}</p>}
+        </AppForm> : <p><a href={"/.auth/login/aad?post_login_redirect_uri=/"+locale}>{locale === "es" ? "Iniciar sesión con Microsoft" : "Sign in with Microsoft"}</a></p>}
       </section> : role === "guide" ? <p>{t.denied}</p> : !week ? <p role="alert">{t.unavailable}</p> : <>
         <section className="card">
           <h2>{t.week}</h2>{editable&&<p><Link className="action-link secondary" href={"/"+locale+"/transport?week="+week.id}>{campTransportCopy[locale].title}</Link></p>}

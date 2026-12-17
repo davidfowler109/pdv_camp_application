@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../../../../lib/access-config";
 import { AppForm } from "../../../app-form";
 import { randomUUID } from "node:crypto";
 import Link from "../../../app-link";
@@ -31,7 +32,7 @@ export default async function PublicChurchRegistration({params}: {params:Promise
     <main>{staff && <p><Link href={"/"+locale+"/church-visits/visitors?visit="+id}>{t.back}</Link></p>}
       <p className="registration-eyebrow">{t.registration}</p><h1>{visit.name}</h1>
       <p>{visit.church_name} · {visit.start} – {visit.end}</p>
-      {visit.cancelled_at || process.env.PDV_LOCAL_DEMO !== "1" ? <p>{t.closed}</p> :
+      {visit.cancelled_at || !publicFormsEnabled() ? <p>{t.closed}</p> :
         <VisitorForm locale={locale} visit={id} id={randomUUID()} mode="online" today={panamaDate()} />}
     </main>
   </div>;

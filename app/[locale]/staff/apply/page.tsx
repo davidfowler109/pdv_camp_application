@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../../../lib/access-config";
 import { notFound } from 'next/navigation';
 import { isLocale } from '../../../../lib/copy';
 import { getDatabase } from '../../../../lib/database';
@@ -12,7 +13,7 @@ export const metadata={robots:{index:false,follow:false},referrer:'no-referrer'}
 export default async function Apply({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{id?:string;key?:string;role?:string;step?:string}>}){
   const {locale}=await params;if(!isLocale(locale))notFound();
   const q=await searchParams;
-  if(process.env.PDV_LOCAL_DEMO!=='1')notFound();
+  if(!publicFormsEnabled())notFound();
   const db=await getDatabase(),weeks=(await db.query<{id:number;name:string;start:string;end:string}>("SELECT id,name,starts_on::text start,ends_on::text AS end FROM camp_week WHERE starts_on IS NOT NULL ORDER BY starts_on,id")).rows;
   const query=new URLSearchParams();for(const key of ['id','key','role','step'] as const)if(q[key])query.set(key,q[key]!);
   return <div className="public-registration"><PublicRegistrationHeader><a href={'/'+(locale==='en'?'es':'en')+'/staff/apply?'+query}>{locale==='en'?'Español':'English'}</a></PublicRegistrationHeader><main>

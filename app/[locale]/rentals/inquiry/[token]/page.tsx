@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../../../../lib/access-config";
 import {PriceBreakdown} from '../../price-breakdown';
 import {PaymentSchedule} from '../../payment-schedule';
 import {rentalOptionsCopy} from '../../../../../lib/rental-options-copy';
@@ -17,7 +18,7 @@ import {InquiryLink} from '../../inquiry-tools';
 export const dynamic='force-dynamic';
 export const metadata={robots:{index:false,follow:false},referrer:'no-referrer' as const};
 export default async function InquiryAcknowledgment({params}:{params:Promise<{locale:string;token:string}>}){
- const {locale,token}=await params;if(!isLocale(locale)||process.env.PDV_LOCAL_DEMO!=='1')notFound();const db=await getDatabase(),inquiry=await publicRentalInquiry(db,token);if(!inquiry)notFound();
+ const {locale,token}=await params;if(!isLocale(locale)||!publicFormsEnabled())notFound();const db=await getDatabase(),inquiry=await publicRentalInquiry(db,token);if(!inquiry)notFound();
  const t=(key:InquiryWord)=>inquiryText(locale,key),r=(key:RentalWord)=>rentalText(locale,key),original=inquiry.request,q=inquiry.quote,money=(n:number)=>new Intl.NumberFormat(locale==='es'?'es-PA':'en-US',{style:'currency',currency:'USD'}).format(n/100);
  return <div className="public-registration"><PublicRegistrationHeader><Link href={'/'+(locale==='en'?'es':'en')+'/rentals/inquiry/'+token}>{locale==='en'?'Español':'English'}</Link></PublicRegistrationHeader><main><h1>{t('thanks')}</h1><p>{t('requestOnly')}</p><p>{t('privateHelp')}</p><InquiryLink locale={locale} path={'/rentals/inquiry/'+token} privateLink/>
   <section className="card"><h2>{t('requested')}</h2><p><strong>{String(original.organization)}</strong><br/>{String(original.name)}</p><p>{t('start')}: {String(original.start).replace('T',' ')}<br/>{t('end')}: {String(original.end).replace('T',' ')}<br/>{t('people')}: {String(original.people)}<br/>{t('overnight')}: {t(original.overnight==='yes'?'yes':'no')}</p><RentalOptionsSummary locale={locale} lodging={original.lodging as RentalLodging|null} services={original.serviceChoices as RentalServiceChoices|null}/><h3>{r('meals')}</h3><ul>{(original.meals as RentalMeal[]).map((m,i)=><li key={i}>{m.day} · {r(m.meal)} · {m.portions} · {m.notes}<MealNeedsSummary locale={locale} needs={m.needs} portions={m.portions}/></li>)}</ul>{Boolean(original.notes)&&<p className="rental-prewrap">{String(original.notes)}</p>}</section>

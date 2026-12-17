@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../../lib/access-config";
 import {FacilityDateSummary} from "../facility-date-summary";
 import { randomUUID } from "node:crypto";
 import Link from "../app-link";
@@ -64,7 +65,7 @@ export default async function ChurchVisits({params, searchParams}: {
       <Link href={base+"/housing?visit="+selected.id}>{visitHousingCopy[locale].title}</Link>{" · "}
       <Link href={base+"/itinerary?visit="+selected.id}>{visitItineraryCopy[locale].title}</Link>{" · "}
       <Link href={base+"/attendance?visit="+selected.id}>{visitAttendanceCopy[locale].title}</Link>{" · "}
-      {!selected.cancelled && process.env.PDV_LOCAL_DEMO === "1" && <Link href={base+"/register/"+selected.id}>{churchVisitorCopy[locale].publicLink}</Link>}
+      {!selected.cancelled && publicFormsEnabled() && <Link href={base+"/register/"+selected.id}>{churchVisitorCopy[locale].publicLink}</Link>}
     </p>}
     {selected?.cancelled && <section className="card"><h2>{selected.name}</h2>
       <p>{t.cancelled} · {selected.church_name} · {t.total} {total(selected)}</p><p>{selected.purpose}</p>

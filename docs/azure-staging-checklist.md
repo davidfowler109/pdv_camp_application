@@ -51,3 +51,6 @@ App Service authentication must remain enabled and require sign-in, with Enterpr
 This maps individual sign-in to application permissions; it does not replace all free-text action-history attribution or complete production identity/retention readiness. Invitation redemption must be completed by the invited reviewer. Preserve existing redirect URIs, reviewer assignments, and authentication settings.
 
 References: [App Service principal claims](https://learn.microsoft.com/en-us/azure/app-service/configure-authentication-user-identities), [Microsoft guest invitations](https://learn.microsoft.com/graph/api/resources/invitation).
+
+
+Production access and individual audit implementation: see [Production access](production-access.md) for the separate public-form switch, individual Entra attribution, required migration 053 and staged activation. The existing fictional Azure pilot remains private; Yappy real payments remain disabled.

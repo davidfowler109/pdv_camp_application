@@ -21,3 +21,22 @@ export function appServiceRole(encoded: string | null, tenantId: string, appId: 
     return assigned.length === 1 ? assigned[0] as AppRole : null;
   } catch { return null; }
 }
+
+export interface StaffIdentity {
+  kind: "staff";
+  tenantId: string;
+  objectId: string;
+  displayName: string;
+  role: AppRole;
+}
+
+// Object ID is immutable within the tenant; email/display name alone is never an identity.
+export function appServiceIdentity(encoded: string | null, tenantId: string, appId: string): StaffIdentity | null {
+  const role = appServiceRole(encoded, tenantId, appId);
+  if (!role || !encoded) return null;
+  const claims: {typ: string; val: string}[] = JSON.parse(Buffer.from(encoded, "base64").toString("utf8")).claims;
+  const ids = claims.filter(c => ["oid", "http://schemas.microsoft.com/identity/claims/objectidentifier"].includes(c.typ)).map(c => c.val);
+  if (!ids.length || ids.some(id => id !== ids[0]) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ids[0])) return null;
+  const name = claims.find(c => ["name", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"].includes(c.typ))?.val;
+  return {kind: "staff", tenantId, objectId: ids[0].toLowerCase(), displayName: (name || ids[0]).slice(0, 200), role};
+}

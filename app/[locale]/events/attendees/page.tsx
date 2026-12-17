@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../../../lib/access-config";
 import { AppForm } from "../../app-form";
 import { randomUUID } from "node:crypto";
 import Link from "../../app-link";
@@ -49,7 +50,7 @@ export default async function Attendees({params,searchParams}:{
   const money = (cents:number) => currency.format(cents/100);
   const fee = event.fee_cents ?? 0;
   const balance = (paid:number) => money(Math.max(0,fee-paid));
-  const formEnabled = !event.cancelled && process.env.PDV_LOCAL_DEMO === "1";
+  const formEnabled = !event.cancelled && publicFormsEnabled();
   const publicUrl = base+"/register/"+eventId;
 
   if (formEnabled && (entry === "desk" || entry === "paper")) {

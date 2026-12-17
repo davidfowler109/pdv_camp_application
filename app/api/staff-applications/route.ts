@@ -1,3 +1,5 @@
+import * as staffSession from "../../../lib/session";
+import { publicFormsEnabled } from "../../../lib/access-config";
 import {staffScreeningDataFields,staffScreeningFields,staffScreeningQuestions,staffScreeningVersion} from '../../../lib/staff-screening';
 import {campRulesPreparationFields,campRulesIdentity,campRulesAcknowledged} from '../../../lib/camp-rules';
 import {staffApplicationText} from '../../../lib/staff-application-copy';
@@ -15,7 +17,7 @@ const headers={'Cache-Control':'private, no-store','Referrer-Policy':'no-referre
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers});
 const publicRecord=(app:StaffApplication)=>({id:app.id,season:app.season,role:app.requested_role,status:app.status,data:app.data,note:app.public_note,revision:app.revision,ready:app.ready,requirements:app.requested_role!=='guide'?{reference:app.requested_role==='equipante'||app.preparation.referenceRequired==='yes',campRules:app.requested_role==='equipante'&&app.preparation.campRulesRequired==='yes'?{required:true,title:app.preparation.campRulesTitle??'',revision:app.preparation.campRulesRevision??'',source:app.preparation.campRulesSource??'',url:app.preparation.campRulesSource==='link'?app.preparation.campRulesUrl??'':'',file:app.preparation.campRulesSource==='file'?app.preparation.campRulesFile??'':'',identity:campRulesIdentity(app.preparation)}:undefined,backgroundDocument:app.preparation.backgroundDocumentRequired==='yes',signedPolicy:app.preparation.signedPolicyRequired==='yes',policyName:app.preparation.requiredPolicyName??'',training:app.preparation.trainingRequired==='yes'}:undefined});
 export async function GET(request:Request){
-  if(process.env.PDV_LOCAL_DEMO!=='1')return reply({},404);
+  if(!publicFormsEnabled())return reply({},404);
   const q=new URL(request.url).searchParams,id=q.get('id')??'';
   if(!applicationId.test(id))return reply({},404);
   const db=await getDatabase(),app=(await db.query<StaffApplication>('SELECT * FROM staff_application WHERE id=$1',[id])).rows[0];
@@ -23,12 +25,14 @@ export async function GET(request:Request){
   return reply(publicRecord(app));
 }
 export async function POST(request:Request){
-  if(process.env.PDV_LOCAL_DEMO!=='1')return reply({},404);
+  if(!publicFormsEnabled())return reply({},404);
   if(!hasApprovedOrigin(request))return reply({},403);
   if(Number(request.headers.get('content-length'))>65536)return reply({},413);
   try{
     const body=await applicationJson(request,65536);if(!body||typeof body!=='object')return reply({},400);
     const db=await getDatabase(),leadership=await currentRole()==='leadership';
+    const identity = leadership && typeof staffSession.currentIdentity === 'function' ? await staffSession.currentIdentity() : null;
+    const reviewer = identity ? identity.displayName + ' [' + identity.tenantId + '/' + identity.objectId + ']' : 'Camp Leadership (local pilot)';
     if(body.op==='season'){
       if(!leadership)return reply({},403);
       const season=Number(body.season),fee=Number(body.fee_cents),shirt=Number(body.shirt_cents),dates=['due_on','training_start','training_end','celebration_on'].map(key=>body[key]||null);
@@ -57,7 +61,7 @@ export async function POST(request:Request){
         await tx.query('LOCK TABLE staff_application IN SHARE ROW EXCLUSIVE MODE');
         if(Number((await tx.query<{n:number}>("SELECT count(*)::integer n FROM staff_application WHERE created_at>CURRENT_TIMESTAMP-INTERVAL '1 day'")).rows[0].n)>=2000)throw Error('capacity');
         await tx.query("INSERT INTO staff_application(id,season,requested_role,data,resume_hash,resume_expires) VALUES($1,$2,$3,$4::jsonb,$5,CURRENT_TIMESTAMP+INTERVAL '90 days')",[id,season,role,JSON.stringify(initial),tokenHash(token)]);
-        await applicationEvent(tx,id,'created',leadership?'Camp Leadership (local pilot)':'Applicant or authorized guardian','Data collection authorized',{notice:'staff-pilot-1',authority:data.dataAuthority,signer:data.dataSigner});
+        await applicationEvent(tx,id,'created',leadership?reviewer:'Applicant or authorized guardian','Data collection authorized',{notice:'staff-pilot-1',authority:data.dataAuthority,signer:data.dataSigner});
       });
       return reply({id,key:token},201);
     }
@@ -79,7 +83,7 @@ export async function POST(request:Request){
         const token=newApplicationToken(),resume=body.op==='resumeLink';
         if(body.op==='referenceLink'&&['draft','declined','withdrawn'].includes(app.status))return reply({status:'invalid'},400);
         await tx.query(resume?"UPDATE staff_application SET resume_hash=$2,resume_expires=CURRENT_TIMESTAMP+INTERVAL '90 days',revision=revision+1 WHERE id=$1":"UPDATE staff_application SET reference_hash=$2,reference_expires=CURRENT_TIMESTAMP+INTERVAL '30 days',revision=revision+1 WHERE id=$1",[app.id,tokenHash(token)]);
-        await applicationEvent(tx,app.id,body.op,'Camp Leadership (local pilot)','Previous link replaced');
+        await applicationEvent(tx,app.id,body.op,reviewer,'Previous link replaced');
         return reply({status:'saved',key:token,revision:app.revision+1});
       }
       if(body.op==='save'||body.op==='submit'||body.op==='prepare'||body.op==='submitPreparation'){
@@ -134,7 +138,7 @@ export async function POST(request:Request){
         if(app.requested_role==='volunteer'&&volunteerScreeningFields.some(key=>[key,key+'Details',key+'Private'].some(field=>merged[field]!==app.data[field]))){
           await tx.query("UPDATE staff_application SET preparation=preparation-'volunteerScreeningReview'-'screening',staff_review_required=staff_review_required OR staff_id IS NOT NULL WHERE id=$1",[app.id]);
         }
-        await applicationEvent(tx,app.id,body.op,leadership?'Camp Leadership (local pilot)':'Applicant or authorized guardian','',evidence);
+        await applicationEvent(tx,app.id,body.op,leadership?reviewer:'Applicant or authorized guardian','',evidence);
         return reply({...publicRecord({...app,data:merged,status,revision:app.revision+1}),status:'saved',applicationStatus:status});
       }
       if(body.op==='saveReview'){
@@ -159,7 +163,7 @@ export async function POST(request:Request){
         }
         await tx.query('UPDATE staff_application SET preparation=$2::jsonb,public_note=$3,revision=revision+$4,updated_at=CURRENT_TIMESTAMP WHERE id=$1',[app.id,JSON.stringify(preparation),publicNote,decision==='keep'?1:0]);
         if(app.requested_role==='equipante'&&preparation.campRulesRequired==='yes'&&campRulesIdentity(preparation)!==campRulesIdentity(app.preparation))await tx.query("UPDATE staff_application SET data=data-'preparationSubmittedAt' WHERE id=$1",[app.id]);
-        await applicationEvent(tx,app.id,'saveReview','Camp Leadership (local pilot)',reason,{decision,previous:app.preparation,resulting:preparation});
+        await applicationEvent(tx,app.id,'saveReview',reviewer,reason,{decision,previous:app.preparation,resulting:preparation});
         const updated=(await tx.query<StaffApplication>('SELECT * FROM staff_application WHERE id=$1',[app.id])).rows[0];
         return reply({status:'saved',revision:updated.revision,application:{data:updated.data,status:updated.status,ready:updated.ready,staff_id:updated.staff_id,revision:updated.revision,preparation:updated.preparation,public_note:updated.public_note,staff_review_required:updated.staff_review_required},missing:await preparationProblems(tx,updated)});
       }
@@ -173,7 +177,7 @@ export async function POST(request:Request){
         if(typeof body.reason!=='string'||!body.reason.trim()||body.reason.length>2000)return reply({status:'invalid'},400);
         await tx.query('UPDATE staff_application SET preparation=$2::jsonb,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=$1',[app.id,JSON.stringify(preparation)]);
         if(app.requested_role==='equipante'&&preparation.counselorRulesName!==app.preparation.counselorRulesName)await tx.query("UPDATE staff_application SET data=data-'preparationSubmittedAt' WHERE id=$1",[app.id]);
-        await applicationEvent(tx,app.id,'checklist','Camp Leadership (local pilot)',body.reason,{previous:app.preparation,resulting:preparation});
+        await applicationEvent(tx,app.id,'checklist',reviewer,body.reason,{previous:app.preparation,resulting:preparation});
         return reply({status:'saved',revision:app.revision+1});
       }
       const existing=body.existing?Number(body.existing):undefined;

@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../../../lib/access-config";
 import { randomUUID } from "node:crypto";
 import Link from "../../app-link";
 import { notFound, redirect } from "next/navigation";
@@ -41,7 +42,7 @@ export default async function Visitors({params,searchParams}: {
   const base = "/"+locale+"/church-visits/visitors";
   const setup = "/"+locale+"/church-visits?visit="+id;
   const publicUrl = "/"+locale+"/church-visits/register/"+id;
-  const enabled = !visit.cancelled_at && process.env.PDV_LOCAL_DEMO === "1";
+  const enabled = !visit.cancelled_at && publicFormsEnabled();
   const search = (query.q ?? "").trim().slice(0,100);
   const role = ["student","adult","leader"].includes(query.role ?? "") ? query.role! : "";
   const status = ["active","withdrawn","all"].includes(query.status ?? "") ? query.status! : "active";

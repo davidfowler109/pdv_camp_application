@@ -1,4 +1,6 @@
 "use server";
+import { publicFormsEnabled } from "../../../lib/access-config";
+
 
 import { redirect } from "next/navigation";
 import { getDatabase } from "../../../lib/database";
@@ -11,7 +13,7 @@ import { releaseEventHousing } from "../../../lib/event-housing";
 export type AttendeeResult = "received"|"invalid"|"closed"|"unavailable"|null;
 
 export async function registerAttendee(source:EventSource,_:AttendeeResult,form:FormData):Promise<AttendeeResult> {
-  if (!["online","desk","paper"].includes(source) || process.env.PDV_LOCAL_DEMO !== "1") return "closed";
+  if (!["online","desk","paper"].includes(source) || !publicFormsEnabled()) return "closed";
   if (source !== "online" && await currentRole() !== "leadership") return "closed";
   const attendee = parseEventAttendee(form,source,panamaDate());
   if (!attendee) return "invalid";

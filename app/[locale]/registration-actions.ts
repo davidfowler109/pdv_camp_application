@@ -1,4 +1,6 @@
 "use server";
+import { publicFormsEnabled } from "../../lib/access-config";
+
 
 import {writeCamperInsurance} from "../../lib/camper-insurance";
 import { redirect } from "next/navigation";
@@ -12,7 +14,7 @@ import { integer } from "../../lib/housing";
 export type RegistrationStatus = "saved" | "invalid" | "unavailable" | "transportChanged" | null;
 
 export async function submitRegistration(channel: IntakeChannel, _: RegistrationStatus, form: FormData): Promise<RegistrationStatus> {
-  if (process.env.PDV_LOCAL_DEMO !== "1" || (channel !== "online" && channel !== "paper" && channel !== "desk")) return "unavailable";
+  if (!publicFormsEnabled() || (channel !== "online" && channel !== "paper" && channel !== "desk")) return "unavailable";
   const role = await currentRole();
   if (channel !== "online" && role !== "leadership" && role !== "registration") return "unavailable";
   const today = panamaDate();

@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../lib/access-config";
 import {YappyPaymentPanel} from './yappy-payment-panel';
 import {yappyConfig} from '../../lib/yappy-provider';
 import {currentRole} from '../../lib/session';
@@ -9,7 +10,7 @@ import { formatMoney } from "../../lib/review-copy";
 
 export async function CampPaymentReceipt({id,locale}:{id:string;locale:Locale}) {
   const config=yappyConfig();
-  if ((process.env.PDV_LOCAL_DEMO !== "1" && config?.mode!=="live") ||
+  if ((!publicFormsEnabled() && config?.mode!=="live") ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) notFound();
 
   const db = await getDatabase();

@@ -1,3 +1,4 @@
+import { assertProductionAccessConfiguration } from "./access-config";
 import { PGlite } from "@electric-sql/pglite";
 import { Pool } from "pg";
 import { readFile, mkdir } from "node:fs/promises";
@@ -45,7 +46,7 @@ async function open(): Promise<Store> {
   return new PGlite(path.resolve(".local", folder));
 }
 
-const migrationFiles = ["001-foundation.sql", "002-registration.sql", "003-staff-review.sql", "004-follow-up-reason.sql", "005-housing-inventory.sql", "006-desk-intake.sql", "007-check-in.sql", "008-departure.sql", "009-operational-corrections.sql", "010-open-ended-age-groups.sql", "011-weekly-staff.sql", "012-special-events.sql", "013-event-registration.sql", "014-signed-paper-forms.sql", "015-scholarship-distribution.sql", "016-scholarship-missionary.sql", "017-camp-payment.sql", "018-church-visits.sql", "019-church-visitor-registration.sql", "020-church-visit-housing.sql", "021-church-visit-attendance.sql", "022-church-visit-itinerary.sql", "023-visit-estimate-sharing.sql", "024-event-food-needs.sql", "025-event-housing.sql", "026-camp-transport.sql", "027-transport-review-audit.sql", "028-staff-applications.sql", "029-staff-application-corrections.sql", "030-volunteer-requirements.sql", "031-staff-availability.sql", "032-camp-rules-document.sql", "033-camp-reviews.sql", "034-scholarship-expiration.sql", "035-cabin-age-groups.sql", "036-cabin-group-plans.sql", "037-maintenance-volunteers.sql", "038-camp-rentals.sql", "039-rental-inquiries.sql", "040-rental-deletion.sql", "041-rental-meal-needs.sql", "042-combined-meal-plan.sql", "043-rental-lodging-services.sql", "044-rental-email-settings.sql", "045-rental-package-pricing.sql", "046-rental-customer-directory.sql", "047-camper-insurance.sql", "048-rental-email-branding.sql", "049-rental-quote-adjustments.sql", "050-scholarship-coupons.sql", "051-yappy-payments.sql", "052-yappy-transaction-id.sql"];
+const migrationFiles = ["001-foundation.sql", "002-registration.sql", "003-staff-review.sql", "004-follow-up-reason.sql", "005-housing-inventory.sql", "006-desk-intake.sql", "007-check-in.sql", "008-departure.sql", "009-operational-corrections.sql", "010-open-ended-age-groups.sql", "011-weekly-staff.sql", "012-special-events.sql", "013-event-registration.sql", "014-signed-paper-forms.sql", "015-scholarship-distribution.sql", "016-scholarship-missionary.sql", "017-camp-payment.sql", "018-church-visits.sql", "019-church-visitor-registration.sql", "020-church-visit-housing.sql", "021-church-visit-attendance.sql", "022-church-visit-itinerary.sql", "023-visit-estimate-sharing.sql", "024-event-food-needs.sql", "025-event-housing.sql", "026-camp-transport.sql", "027-transport-review-audit.sql", "028-staff-applications.sql", "029-staff-application-corrections.sql", "030-volunteer-requirements.sql", "031-staff-availability.sql", "032-camp-rules-document.sql", "033-camp-reviews.sql", "034-scholarship-expiration.sql", "035-cabin-age-groups.sql", "036-cabin-group-plans.sql", "037-maintenance-volunteers.sql", "038-camp-rentals.sql", "039-rental-inquiries.sql", "040-rental-deletion.sql", "041-rental-meal-needs.sql", "042-combined-meal-plan.sql", "043-rental-lodging-services.sql", "044-rental-email-settings.sql", "045-rental-package-pricing.sql", "046-rental-customer-directory.sql", "047-camper-insurance.sql", "048-rental-email-branding.sql", "049-rental-quote-adjustments.sql", "050-scholarship-coupons.sql", "051-yappy-payments.sql", "052-yappy-transaction-id.sql", "053-individual-audit.sql"];
 
 async function upgradeLocal(db: PGlite): Promise<Store> {
   const migrations = await Promise.all(migrationFiles.map(file => readFile(path.resolve("db", file), "utf8")));
@@ -63,7 +64,7 @@ const runtime = globalThis as typeof globalThis & {
   pdvLocalUpgrade?: { store: Promise<Store>; version: string | undefined; ready: Promise<Store> };
 };
 
-export function getDatabase(): Promise<Store> {
+function getStore(): Promise<Store> {
   runtime.pdvStore ??= open().catch(error => {
     runtime.pdvStore = undefined;
     throw error;
@@ -83,4 +84,14 @@ export function getDatabase(): Promise<Store> {
     });
   runtime.pdvLocalUpgrade = { store, version, ready };
   return ready;
+}
+
+export async function getDatabase(): Promise<Store> {
+  assertProductionAccessConfiguration();
+  const store = await getStore();
+  if (process.env.PDV_PRODUCTION_ACCESS !== "1" && process.env.PDV_TRUST_APP_SERVICE_AUTH !== "1") return store;
+  const auditReady = await store.query("SELECT to_regclass('public.individual_audit')::text AS audit_table");
+  if (!auditReady.rows[0]?.audit_table) throw new Error("Apply individual audit migration before enabling authenticated access");
+  const [{currentIdentity}, {auditedDatabase}] = await Promise.all([import("./session"), import("./audited-database")]);
+  return auditedDatabase(store, await currentIdentity() || {kind: "public"});
 }

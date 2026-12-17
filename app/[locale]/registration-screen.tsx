@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../lib/access-config";
 import { getCampTransport,activeTransport,type TransportStop } from "../../lib/camp-transport";
 import { AppForm } from "./app-form";
 import { randomUUID } from "node:crypto";
@@ -21,7 +22,7 @@ export async function RegistrationScreen({ locale, requestedWeek, receipt }: { l
   const t = registrationCopy[locale];
   let weeks: RegistrationWeek[] = [];
   let transportStops:TransportStop[]=[];
-  if (!receipt && process.env.PDV_LOCAL_DEMO === "1") {
+  if (!receipt && publicFormsEnabled()) {
     try {
       const db = await getDatabase();
       transportStops=(await getCampTransport(db)).stops;

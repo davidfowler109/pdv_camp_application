@@ -49,3 +49,6 @@ Special events housing now uses a parallel reviewed workflow over the same reser
 Use the [Azure staging checklist](azure-staging-checklist.md) to verify the hosted pilot and carry the agreed sign-in and access model into production.
 
 Confirm real dorms and Cabin Leader teams, staff accounts and permissions, Spanish notices and permission forms, and the practical retention rules for attachments, incidents, and finance. Implement and verify those retention rules, configure production authentication, confirm the Azure cost and region, and test backup restoration. Keep receipt uploads conditional on the camp's deposit-verification workflow. Confirm who configures weekly housing, who may book hotel rooms, who may place guests in camper dorms, and who records destination handoffs.
+
+
+Production access and individual audit implementation: see [Production access](production-access.md) for the separate public-form switch, individual Entra attribution, required migration 053 and staged activation. The existing fictional Azure pilot remains private; Yappy real payments remain disabled.

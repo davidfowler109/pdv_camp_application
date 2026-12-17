@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../../../../lib/access-config";
 import { AppForm } from "../../../app-form";
 import { randomUUID } from "node:crypto";
 import Link from "../../../app-link";
@@ -36,7 +37,7 @@ export default async function EventRegistration({params}:{params:Promise<{locale
       <p className="registration-eyebrow">{t.registration}</p>
       <h1>{event.name}</h1>
       <p className="muted">{dates}</p>
-      {event.cancelled_at || process.env.PDV_LOCAL_DEMO!=="1" ? <p>{t.closed}</p> :
+      {event.cancelled_at || !publicFormsEnabled() ? <p>{t.closed}</p> :
         <AttendeeForm locale={locale} event={id} id={randomUUID()} source="online" day={event.day_attendance} overnight={event.overnight_attendance} />}
     </main>
   </div>;

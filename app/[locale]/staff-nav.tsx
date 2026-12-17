@@ -2,7 +2,7 @@ import Link from "./app-link";
 import { currentRole } from "../../lib/session";
 import type { Locale } from "../../lib/copy";
 
-export async function StaffNav({ locale, active, week }: { locale: Locale; week?: number; active: "rentals" | "rental-meals" | "overview" | "church-visits" | "facilities" | "events" | "staff" | "departure" | "check-in" | "health" | "housing" | "week" | "registrations" | "scholarships" }) {
+export async function StaffNav({ locale, active, week }: { locale: Locale; week?: number; active: "audit" | "rentals" | "rental-meals" | "overview" | "church-visits" | "facilities" | "events" | "staff" | "departure" | "check-in" | "health" | "housing" | "week" | "registrations" | "scholarships" }) {
   const role = await currentRole();
   const labels = locale === "es"
     ? { navigation:"Navegación del personal", rentals:"Alquiler del campamento", "rental-meals":"Plan de comidas", overview:"Resumen del campamento", registrations:"Inscripciones", scholarships:"Becas", week:"Preparar la semana", housing:"Alojamiento", staff:"Personal", facilities:"Calendario", events:"Eventos especiales", "check-in":"Llegada", departure:"Salida", health:role === "kitchen" ? "Alergias alimentarias" : "Salud de campistas" }
@@ -13,6 +13,7 @@ export async function StaffNav({ locale, active, week }: { locale: Locale; week?
     ["church-visits","/church-visits"], ["rentals","/rentals"], ["rental-meals","/rentals/meals"],
   ] as const;
   return <nav className="staff-nav" aria-label={labels.navigation}>
+    {role === "leadership" && <Link href={"/"+locale+"/audit"} aria-current={active === "audit" ? "page" : undefined}>{locale === "es" ? "Historial de cambios" : "Change history"}</Link>}
     {sections.filter(([key]) => key === "rental-meals" ? role === "leadership" || role === "kitchen" : key === "health" ? role === "leadership" || role === "health" || role === "kitchen" : key === "staff" || key === "events" || key === "church-visits" || key === "rentals" ? role === "leadership" : role === "leadership" || role === "registration").map(([key,route]) => <Link key={key} href={"/"+locale+route+(week && key !== "overview" && key !== "registrations" && key !== "events" && key !== "church-visits" && key !== "facilities" && key !== "rentals" && key !== "rental-meals" ? "?week="+week : "")}
       aria-current={key === active ? "page" : undefined}>{key === "church-visits" ? visitLabel : labels[key]}</Link>)}
   </nav>;

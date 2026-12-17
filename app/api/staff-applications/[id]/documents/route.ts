@@ -1,3 +1,4 @@
+import { publicFormsEnabled } from "../../../../../lib/access-config";
 import { randomUUID } from 'node:crypto';
 import { getDatabase } from '../../../../../lib/database';
 import { currentRole } from '../../../../../lib/session';
@@ -12,7 +13,7 @@ export async function GET(request:Request,{params}:Context){
   const {id}=await params,q=new URL(request.url).searchParams,file=q.get('file');if(!applicationId.test(id)||(file&&!applicationId.test(file)))return new Response(null,{status:404,headers});
   const staff=await currentRole()==='leadership',db=await getDatabase(),app=(await db.query<StaffApplication>('SELECT * FROM staff_application WHERE id=$1',[id])).rows[0];
   if(!app)return new Response(null,{status:404,headers});
-  if(!staff&&(process.env.PDV_LOCAL_DEMO!=='1'||!hasApplicationToken(app,q.get('key')??'','resume')))return new Response(null,{status:403,headers});
+  if(!staff&&(!publicFormsEnabled()||!hasApplicationToken(app,q.get('key')??'','resume')))return new Response(null,{status:403,headers});
   if(!file){
     const docs=(await db.query<{id:string;category:string;source:string;filename:string}>("SELECT id,category,source,filename FROM staff_application_document WHERE application_id=$1 AND removed_at IS NULL AND ($2 OR (category<>'reference' AND recorded_by='Applicant or authorized guardian')) ORDER BY recorded_at,id",[id,staff])).rows;
     return Response.json({docs,revision:app.revision},{headers});
@@ -23,7 +24,7 @@ export async function GET(request:Request,{params}:Context){
   return new Response(new Uint8Array(doc.content),{headers:{...headers,'Content-Type':doc.content_type,'Content-Disposition':(doc.category==='rules'?'inline':'attachment')+'; filename="staff-document.'+signedFormTypes[doc.content_type].extension+'"'}});
 }
 export async function POST(request:Request,{params}:Context){
-  if(process.env.PDV_LOCAL_DEMO!=='1'||!hasApprovedOrigin(request))return new Response(null,{status:403,headers});
+  if(!publicFormsEnabled()||!hasApprovedOrigin(request))return new Response(null,{status:403,headers});
   const {id}=await params;if(!applicationId.test(id))return new Response(null,{status:404,headers});
   // Bound the entire multipart request before parsing any file contents.
   const reader=request.body?.getReader();if(!reader)return new Response(null,{status:400,headers});
@@ -59,7 +60,7 @@ export async function POST(request:Request,{params}:Context){
   }catch{return new Response(null,{status:503,headers});}
 }
 export async function DELETE(request:Request,{params}:Context){
-  if(process.env.PDV_LOCAL_DEMO!=='1'||!hasApprovedOrigin(request))return new Response(null,{status:403,headers});
+  if(!publicFormsEnabled()||!hasApprovedOrigin(request))return new Response(null,{status:403,headers});
   const {id}=await params;if(!applicationId.test(id))return new Response(null,{status:404,headers});
   try{
     const body=await applicationJson(request,8192);
