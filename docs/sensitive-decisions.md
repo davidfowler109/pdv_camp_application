@@ -1,5 +1,7 @@
 # Sensitive Decisions
 
+Implementation authorization, December 18, 2026: the owner directs implementation to proceed without another counsel response. This supersedes earlier counsel-response prerequisites. See [Data retention implementation](data-retention-spec.md) for the recorded decision, existing safeguards and remaining operational work.
+
 ## PDV-004 — Staff applications, references and screening
 
 Application correction decision — Permit confirmed deletion of unused drafts and leadership cleanup of unused submissions, with uploaded files removed and only a minimal non-answer deletion receipt retained. Protect reference/review/staffing history; use withdrawal for those applications. Withdrawal preserves linked staff and cabin teams and flags leadership to review assignments separately. Removing a reviewed upload removes its bytes, invalidates that evidence review/readiness, and requires reassessment without silently disrupting existing supervision. Applicants cannot remove confidential reference files or staff-provided documents.

@@ -1,5 +1,7 @@
 # Camper Registration Specification
 
+Implementation authorization, December 18, 2026: the owner directs implementation to proceed without another counsel response. This supersedes earlier counsel-response prerequisites. See [Data retention implementation](data-retention-spec.md) for the recorded decision, existing safeguards and remaining operational work.
+
 **Status:** Draft for review  
 **Governing document:** [Camp Application Constitution](constitution.md)
 

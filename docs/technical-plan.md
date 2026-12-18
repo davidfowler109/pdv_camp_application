@@ -1,5 +1,7 @@
 # Technical Plan · Camper Pilot
 
+Implementation authorization, December 18, 2026: the owner directs implementation to proceed without another counsel response. This supersedes earlier counsel-response prerequisites. See [Data retention implementation](data-retention-spec.md) for the recorded decision, existing safeguards and remaining operational work.
+
 **Status:** Proposed for implementation review  
 **Inputs:** [Constitution](constitution.md) · [Registration specification](registration-spec.md) · [Camp operations specification](camp-operations-spec.md) · [Sensitive decisions](sensitive-decisions.md)
 

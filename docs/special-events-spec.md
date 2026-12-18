@@ -1,5 +1,7 @@
 # Special Events Pilot Specification
 
+Implementation authorization, December 18, 2026: the owner directs implementation to proceed without another counsel response. This supersedes earlier counsel-response prerequisites. See [Data retention implementation](data-retention-spec.md) for the recorded decision, existing safeguards and remaining operational work.
+
 **Status:** Pilot design for review  
 **Pilot scenario:** Adult women's weekend conference at Palabra de Vida  
 **Related:** [Constitution](constitution.md) · [Camp operations](camp-operations-spec.md) · [Technical plan](technical-plan.md)

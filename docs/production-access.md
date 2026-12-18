@@ -1,5 +1,7 @@
 # Production access and individual audit identity
 
+Implementation authorization, December 18, 2026: the owner directs implementation to proceed without another counsel response. This supersedes earlier counsel-response prerequisites. See [Data retention implementation](data-retention-spec.md) for the recorded decision, existing safeguards and remaining operational work.
+
 Implemented preparation; this does not open the current Azure fictional pilot or enable payments.
 Reuse/promote the existing App Service when the production data, privacy notices, retention and operational checks are approved. A second continuously running application is not required by this design.
 

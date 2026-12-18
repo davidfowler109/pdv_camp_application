@@ -1,5 +1,7 @@
 # Azure staging checklist
 
+Implementation authorization, December 18, 2026: the owner directs implementation to proceed without another counsel response. This supersedes earlier counsel-response prerequisites. See [Data retention implementation](data-retention-spec.md) for the recorded decision, existing safeguards and remaining operational work.
+
 Use a private Azure environment with fictional records to rehearse the pilot before opening registration to families. Track the Git commit, Azure region, and date for each rehearsal.
 
 ## Prepare the release

@@ -1,5 +1,7 @@
 # Staff applications and preparation
 
+Implementation authorization, December 18, 2026: the owner directs implementation to proceed without another counsel response. This supersedes earlier counsel-response prerequisites. See [Data retention implementation](data-retention-spec.md) for the recorded decision, existing safeguards and remaining operational work.
+
 Status — Bilingual fictional pilot implementation. No real applicant data until safeguarding, staff privacy/retention, complete role questionnaires, and hosting authentication are reviewed.
 
 ## Apply, review, prepare

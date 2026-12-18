@@ -1,5 +1,7 @@
 # Church Visits Specification
 
+Implementation authorization, December 18, 2026: the owner directs implementation to proceed without another counsel response. This supersedes earlier counsel-response prerequisites. See [Data retention implementation](data-retention-spec.md) for the recorded decision, existing safeguards and remaining operational work.
+
 Current activity overview — Itinerary & budget shows the current, unpublished working activities together in a collapsible table, open initially. Group active activities by day and time, with activity name, location, and team notes. Days without activities remain visible for planning. Select a date to open that day or an activity name to open its day at that activity's editor section. Archived activities stay in Archived items; active items outside revised visit dates remain visible and flagged. The overview uses the existing staff permissions and updates after saved changes without creating or changing a published estimate. Keep English and Spanish labels together and the table scrollable on smaller screens.
 
 Status — Agreed workflows, ready for implementation planning

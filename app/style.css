@@ -110,6 +110,13 @@ label[hidden] { display: none; }
 .registration-share input { width: 100%; }
 .registration-share button { margin-top: 0; }
 .roster-scroll { overflow-x: auto; }
+.retention-report table { border-collapse: collapse; width: 100%; }
+.retention-report th, .retention-report td { padding: .65rem .75rem; text-align: left; vertical-align: top; }
+.retention-report tbody tr + tr { border-top: 1px solid #d7e1e7; }
+.retention-report tbody th { font-weight: 500; }
+.retention-report .retention-weeks { min-width: 1500px; }
+.retention-report .retention-weeks td { white-space: nowrap; }
+.retention-report form .pending-fieldset { display: flex; align-items: end; gap: 1rem; flex-wrap: wrap; }
 .roster-table { width: 100%; border-collapse: collapse; min-width: 620px; text-align: left; }
 .roster-table th, .roster-table td { border-bottom: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
 .roster-table thead { background: var(--tint); }
