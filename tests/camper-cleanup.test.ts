@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,readdir} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+import {prepareCamperCleanup,approveCamperCleanup,placeCamperHold,releaseCamperHold} from '../lib/camper-cleanup.ts';
+
+const actor={kind:'demo' as const,displayName:'Fictional leadership'};
+test('fictional camper cleanup: approval, holds, source removal, archive, aggregates and restore',async()=>{
+ const db=new PGlite();
+ try{
+  for(const file of (await readdir('db')).filter(n=>/^\d{3}-.+\.sql$/.test(n)).sort())await db.exec(await readFile('db/'+file,'utf8'));
+  const week=(await db.query<{id:number}>("INSERT INTO camp_week(name,minimum_age,maximum_age,capacity,ends_on) VALUES('Fictional retention week',7,11,200,'2024-11-30') RETURNING id")).rows[0].id;
+  const add=async(n:number)=>{const id=n.toString(16).padStart(8,'0')+'-0000-4000-8000-000000000001';await db.query(`INSERT INTO registration(id,week_id,first_name,last_name,date_of_birth,gender_group,intake_channel,participation,notice_version,authorized_on,signer_role,signer_name,details)
+    VALUES($1,$2,'PRIVATE_FIRST','PRIVATE_LAST','2015-01-01','female','paper','granted','fictional-v1','2024-01-01','guardian','PRIVATE_SIGNER','{"email":"PRIVATE_CONTACT","health":"PRIVATE_HEALTH"}')`,[id,week]);return id;};
+  const id=await add(1),held=await add(2);
+  await db.query("INSERT INTO camper_arrival(registration_id,arrival_method,recorded_by) VALUES($1,'own','PRIVATE_STAFF')",[id]);
+  await db.query("INSERT INTO camper_departure(registration_id,week_id,method,pickup_name,handoff_note,recorded_by) VALUES($1,$2,'pickup','PRIVATE_PICKUP','PRIVATE_HANDOFF','PRIVATE_STAFF')",[id,week]);
+  await db.query("INSERT INTO camper_operation_correction(registration_id,operation,reason,recorded_by,previous_record) VALUES($1,'correctDeparture','PRIVATE_REASON','PRIVATE_STAFF','{\"name\":\"PRIVATE_SNAPSHOT\"}')",[id]);
+  await db.query("INSERT INTO camper_insurance(registration_id,government_id,nationality,recorded_by) VALUES($1,'PRIVATE_ID','PRIVATE_COUNTRY','Fictional staff')",[id]);
+  await db.query("INSERT INTO registration_signed_form(id,registration_id,content_type,content) VALUES('00000000-0000-4000-8000-000000000003',$1,'application/pdf',decode('25504446','hex'))",[held]);
+  await assert.rejects(prepareCamperCleanup(db,week,'2026-02-27','2026-02-27',actor),/empty/);
+  await assert.rejects(prepareCamperCleanup(db,week,'2026-02-28','2026-02-27',actor),/date/);
+  const first=await prepareCamperCleanup(db,week,'2026-02-28','2026-02-28',actor);
+  assert.equal(first.summary.reduce,2);
+  await assert.rejects(approveCamperCleanup(db,first.id,'2026-02-28',actor,false),/invalid/);
+  const hold=await placeCamperHold(db,{reference:'PDV-'+held.replaceAll('-','').slice(0,12),archive:false,category:'incident',reason:'Fictional review',reviewOn:'2026-02-28'},'2026-02-28',actor);
+  assert.equal((await approveCamperCleanup(db,first.id,'2026-02-28',actor,true)).status,'stale');
+  await db.exec(await readFile('db/014-signed-paper-forms.sql','utf8'));
+  assert.equal((await db.query('SELECT * FROM registration_signed_form')).rows.length,1);
+  const proposal=await prepareCamperCleanup(db,week,'2026-02-28','2026-12-21',actor);
+  assert.equal(proposal.summary.blocked,1);assert.equal(proposal.summary.reduce,1);
+  const backup=await db.dumpDataDir();
+  const result=await approveCamperCleanup(db,proposal.id,'2026-12-21',actor,true);
+  assert.equal(result.status,'completed');
+  assert.equal((await approveCamperCleanup(db,proposal.id,'2026-12-21',actor,true)).replayed,true);
+  assert.equal((await db.query('SELECT * FROM registration WHERE id=$1',[id])).rows.length,0);
+  assert.equal((await db.query('SELECT * FROM camper_insurance')).rows.length,0);
+  const archive=(await db.query<{id:string;initials:string}>('SELECT * FROM camper_retention_archive')).rows[0];
+  assert.notEqual(archive.id,id);assert.equal(archive.initials,'PP');
+  for(const table of ['camper_arrival','camper_departure','camper_operation_correction'])assert.equal((await db.query(`SELECT * FROM ${table} WHERE registration_id=$1`,[id])).rows.length,0);
+  assert.equal((archive as unknown as {attended:boolean}).attended,true);assert.equal((archive as unknown as {departure_complete:boolean}).departure_complete,true);
+  assert.doesNotMatch(JSON.stringify(archive),/PRIVATE_|2015-01-01|email|health/);
+  const ah=await placeCamperHold(db,{reference:archive.id,archive:true,category:'media',reason:'Fictional retained evidence',reviewOn:'2026-12-21'},'2026-12-21',actor);
+  await assert.rejects(prepareCamperCleanup(db,week,'2026-12-21','2026-12-21',actor),/empty/);
+  await releaseCamperHold(db,ah.id,'Fictional evidence no longer needed',actor);
+  await releaseCamperHold(db,hold.id,'Fictional incident resolved',actor);
+  const final=await prepareCamperCleanup(db,week,'2026-12-21','2026-12-21',actor);
+  assert.equal(final.summary.anonymize,2);
+  await approveCamperCleanup(db,final.id,'2026-12-21',actor,true);
+  assert.equal((await db.query('SELECT * FROM registration')).rows.length,0);
+  assert.equal((await db.query('SELECT * FROM camper_retention_archive')).rows.length,0);
+  assert.equal((await db.query<{registrations:number}>("SELECT registrations FROM camper_retention_statistics WHERE week_id=0 AND age_band='all'")).rows[0].registrations,2);
+  const restored=new PGlite({loadDataDir:backup});
+  try{assert.equal((await restored.query('SELECT * FROM registration')).rows.length,2);const fresh=await prepareCamperCleanup(restored,week,'2026-02-28','2026-12-21',actor);assert.equal(fresh.summary.blocked,1);await approveCamperCleanup(restored,fresh.id,'2026-12-21',actor,true);assert.equal((await restored.query('SELECT * FROM registration')).rows.length,1);}finally{await restored.close();}
+  // Finance and unresolved attendance are conservative blockers, never erased.
+  const financed=await add(3),arrived=await add(4);
+  await db.query('UPDATE registration SET fee_at_registration_cents=1500 WHERE id=$1',[financed]);
+  await db.query("INSERT INTO camper_arrival(registration_id,arrival_method,recorded_by) VALUES($1,'own','Fictional staff')",[arrived]);
+  const paid=await add(5),ordered=await add(6),scholar=await add(7);
+  await db.query("INSERT INTO registration_payment(id,registration_id,amount_cents,reference,recorded_by) VALUES('aaaaaaaa-0000-4000-8000-000000000001',$1,1500,'FICTIONAL_PAYMENT','Fictional staff')",[paid]);
+  await db.query("INSERT INTO yappy_order(id,request_id,registration_id,environment,domain,amount_cents,state) VALUES('ABC123456789012','aaaaaaaa-0000-4000-8000-000000000002',$1,'simulation','http://localhost',1500,'executed')",[ordered]);
+  await db.query("INSERT INTO scholarship_batch(id,week_id,distributor,distributor_role,issued_by,expires_on,fee_snapshot) VALUES('aaaaaaaa-0000-4000-8000-000000000003',$1,'Fictional church','pastor','Fictional staff','2024-11-30','[]')",[week]);
+  await db.query("INSERT INTO scholarship_code(code,batch_id,value_cents,registration_id,redeemed_at) VALUES('FICTIONAL','aaaaaaaa-0000-4000-8000-000000000003',1500,$1,CURRENT_TIMESTAMP)",[scholar]);
+  await assert.rejects(prepareCamperCleanup(db,week,'2026-12-21','2026-12-21',actor),/empty/);
+  await db.query('UPDATE registration SET fee_at_registration_cents=0 WHERE id=$1',[financed]);
+  const failing=await prepareCamperCleanup(db,week,'2026-12-21','2026-12-21',actor);
+  await db.exec("CREATE FUNCTION fictional_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fictional failure'; END $$; CREATE TRIGGER fictional_failure BEFORE DELETE ON registration FOR EACH ROW EXECUTE FUNCTION fictional_fail()");
+  await assert.rejects(approveCamperCleanup(db,failing.id,'2026-12-21',actor,true),/fictional failure/);
+  assert.equal((await db.query('SELECT * FROM registration WHERE id=$1',[financed])).rows.length,1);
+  assert.equal((await db.query<{registrations:number}>("SELECT registrations FROM camper_retention_statistics WHERE week_id=0 AND age_band='all'")).rows[0].registrations,2);
+  await db.exec('DROP TRIGGER fictional_failure ON registration');
+  await db.query("UPDATE camper_cleanup_batch SET expires_at=CURRENT_TIMESTAMP-interval '1 second' WHERE id=$1",[failing.id]);
+  await assert.rejects(approveCamperCleanup(db,failing.id,'2026-12-21',actor,true),/stale/);
+  await db.exec('CREATE TABLE fictional_new_dependency(id integer,registration_id uuid REFERENCES registration(id))');
+  await assert.rejects(prepareCamperCleanup(db,week,'2026-12-21','2026-12-21',actor),/dependency/);
+  await db.exec('DROP TABLE fictional_new_dependency');
+  for(let n=10;n<112;n++)await add(n);
+  const bounded=await prepareCamperCleanup(db,week,'2026-12-21','2026-12-21',actor);
+  assert.equal(bounded.summary.anonymize,100);assert.equal(bounded.summary.limited,true);assert.equal(bounded.summary.blocked,4);
+  await db.query("UPDATE registration SET details='{}' WHERE id=$1",[financed]);
+  assert.equal((await approveCamperCleanup(db,bounded.id,'2026-12-21',actor,true)).status,'stale');
+  assert.equal((await db.query('SELECT * FROM registration_payment')).rows.length,1);
+  assert.equal((await db.query('SELECT * FROM yappy_order')).rows.length,1);
+  assert.equal((await db.query('SELECT * FROM scholarship_code WHERE registration_id IS NOT NULL')).rows.length,1);
+ }finally{await db.close();}
+});

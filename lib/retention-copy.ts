@@ -1,5 +1,5 @@
 const en = {
-  title:'Data retention', intro:'Preview only. Opening this report does not change or delete records.',
+  title:'Data retention', intro:'Preview only. Opening this report does not change or delete records. Explicit cleanup approval is available below.',
   date:'Review as of', show:'Show preview', invalid:'Choose a valid date from 2000 through 2099.',
   schedule:'Camper retention schedule',
   rule:'Review identifier reduction 15 calendar months after the scheduled camp week ends. At two years, review deletion of individual records while retaining anonymized totals. These two groups do not overlap.',
@@ -16,7 +16,7 @@ const en = {
   categories:{staffApplications:'Staff applications and confidential answers',staffDocuments:'Staff application documents',staffDirectory:'Staff directory',churchVisitors:'Church visitor records',eventAttendees:'Special-event attendees',rentalCustomers:'Rental customer contacts',rentalAgreements:'Rental agreements and acceptance evidence',camperPayments:'Camper payment entries',eventPayments:'Special-event payment entries',rentalPayments:'Rental payment entries',yappyOrders:'Yappy orders and transaction references',auditHistory:'Individual audit history'},
 };
 const es: typeof en = {
-  title:'Conservación de datos', intro:'Solo vista previa. Abrir este informe no cambia ni elimina registros.',
+  title:'Conservación de datos', intro:'Solo vista previa. Abrir este informe no cambia ni elimina registros. La aprobación explícita de limpieza está disponible más abajo.',
   date:'Revisar al', show:'Mostrar vista previa', invalid:'Selecciona una fecha válida entre 2000 y 2099.',
   schedule:'Plazos de conservación de campistas',
   rule:'Revisar la reducción de identificadores 15 meses calendario después del final de la semana programada. A los dos años, revisar la eliminación de registros individuales conservando totales anónimos. Estos dos grupos no se superponen.',

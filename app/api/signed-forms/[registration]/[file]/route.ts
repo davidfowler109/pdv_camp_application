@@ -84,7 +84,7 @@ export async function GET(_:Request,{params}:Context) {
   const result = (await db.query<{content:Uint8Array;content_type:string}>(
     `SELECT f.content,f.content_type FROM registration_signed_form f JOIN registration r ON r.id=f.registration_id
      JOIN camp_week w ON w.id=r.week_id WHERE f.id=$1 AND r.id=$2 AND r.intake_channel='paper'
-       AND signed_form_expires_on(w.ends_on,r.received_at)>$3`,[file,registration,panamaDate()],
+       AND (signed_form_expires_on(w.ends_on,r.received_at)>$3 OR ($4::boolean AND EXISTS(SELECT 1 FROM camper_retention_hold h WHERE h.registration_id=r.id AND h.released_at IS NULL)))`,[file,registration,panamaDate(),await currentRole()==='leadership'],
   )).rows[0];
   if (!result || !isSignedFormType(result.content_type)) return new Response(null,{status:404,headers});
   return new Response(new Uint8Array(result.content),{headers:{

@@ -21,7 +21,7 @@ export async function retentionPreview(db: Database, asOf: string) {
   if (!validRetentionDate(asOf)) throw new Error('Invalid retention preview date');
   const weeks = await db.query<RetentionWeek>(`
     WITH candidates AS (
-      SELECT r.id, r.week_id, w.name, w.ends_on,
+      SELECT false AS archived,r.id, r.week_id, w.name, w.ends_on,
         (w.ends_on + interval '15 months')::date AS reduce_on,
         (w.ends_on + interval '2 years')::date AS anonymize_on,
         (SELECT count(*)::integer FROM registration_signed_form f
@@ -32,10 +32,13 @@ export async function retentionPreview(db: Database, asOf: string) {
         EXISTS(SELECT 1 FROM registration_payment p WHERE p.registration_id=r.id) OR
           EXISTS(SELECT 1 FROM yappy_order y WHERE y.registration_id=r.id) AS payment_dependency
       FROM registration r JOIN camp_week w ON w.id=r.week_id
+      UNION ALL SELECT true,a.id,a.week_id,w.name,a.week_end,
+        (a.week_end+interval '15 months')::date,(a.week_end+interval '2 years')::date,
+        0,false,false,false FROM camper_retention_archive a JOIN camp_week w ON w.id=a.week_id
     )
     SELECT week_id,name,ends_on::text,reduce_on::text,anonymize_on::text,
       count(*)::integer AS registrations,
-      count(*) FILTER(WHERE reduce_on<=$1::date AND anonymize_on>$1::date)::integer AS reduce_candidates,
+      count(*) FILTER(WHERE NOT archived AND reduce_on<=$1::date AND anonymize_on>$1::date)::integer AS reduce_candidates,
       count(*) FILTER(WHERE anonymize_on<=$1::date)::integer AS anonymize_candidates,
       count(*) FILTER(WHERE ends_on IS NULL)::integer AS missing_date,
       sum(forms_due)::integer AS signed_forms_due,

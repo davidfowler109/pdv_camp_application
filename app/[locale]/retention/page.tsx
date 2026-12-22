@@ -6,6 +6,7 @@ import {panamaDate} from '../../../lib/registration';
 import {retentionPreview,validRetentionDate} from '../../../lib/retention-preview';
 import {retentionCopy} from '../../../lib/retention-copy';
 import {StaffNav} from '../staff-nav';
+import {CamperCleanupPanel} from './cleanup-panel';
 import {AppForm} from '../app-form';
 
 export const dynamic='force-dynamic';
@@ -17,6 +18,7 @@ export default async function Retention({params,searchParams}:{params:Promise<{l
   const invalid=requested!==undefined&&!validRetentionDate(requested);
   const asOf=requested&&!invalid?requested:panamaDate();
   const report=invalid?null:await retentionPreview(await getDatabase(),asOf);
+  const weeks=invalid?[]:(await (await getDatabase()).query<{id:number;name:string}>('SELECT id,name FROM camp_week ORDER BY ends_on NULLS LAST,id')).rows;
   const dates=new Intl.DateTimeFormat(locale==='es'?'es-PA':'en-US',{dateStyle:'medium',timeZone:'UTC'});
   const date=(value:string|null)=>value?dates.format(new Date(value+'T00:00:00Z')):t.noDate;
   return <main className="retention-report"><StaffNav locale={locale} active="retention"/>
@@ -34,6 +36,7 @@ export default async function Retention({params,searchParams}:{params:Promise<{l
     <section className="card"><h2>{t.policies}</h2><p>{t.policyHelp}</p>
       {report&&<table><thead><tr><th>{t.category}</th><th>{t.count}</th><th>{t.status}</th></tr></thead><tbody>{report.inventory.map(row=><tr key={row.category}><th scope="row">{t.categories[row.category as keyof typeof t.categories]}</th><td>{row.records}</td><td>{t.policyNeeded}</td></tr>)}</tbody></table>}
     </section>
+    <CamperCleanupPanel locale={locale} today={panamaDate()} weeks={weeks}/>
     <section className="card"><h2>{t.outside}</h2><p>{t.outsideHelp}</p></section>
   </main>;
 }
