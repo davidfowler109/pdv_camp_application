@@ -61,9 +61,14 @@ test('rendered navigation labels its groups and marks only the active permitted 
     const {StaffNav}=await import('../app/[locale]/staff-nav.tsx');
     for(const locale of ['en','es'] as const)for(const role of ['leadership','registration','kitchen','health'] as const){
       state.navTestRole=role;
-      const active=role==='kitchen'||role==='health'?'health':'registrations';
+      const active=role==='kitchen'||role==='health'?'health':'week';
       const html=renderToStaticMarkup(await StaffNav({locale,active,week:42}));
-      assert.equal((html.match(/aria-current="page"/g)||[]).length,1);
+      assert.equal((html.match(/<a[^>]+aria-current="page"/g)||[]).length,1);
+      assert.equal((html.match(/<li aria-current="page"/g)||[]).length,1);
+      assert.match(html,locale==='es'?/Ubicación actual/:/Breadcrumb/);
+      assert.doesNotMatch(html,/staff-nav-section-current|<details/);
+      assert.equal((html.match(/staff-nav-group-toggle/g)||[]).length,staffNavigation(locale,role).filter(g=>g.id!=='operations').length);
+      if(role==='leadership'||role==='registration')assert.match(html,/data-active="true"/);
       assert.equal((html.match(/role="group"/g)||[]).length,staffNavigation(locale,role).length);
       assert.match(html,locale==='es'?/Navegación del personal/:/Staff navigation/);
       assert.match(html,/aria-expanded="false"/);

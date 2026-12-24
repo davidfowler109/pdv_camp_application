@@ -54,3 +54,6 @@ Confirm real dorms and Cabin Leader teams, staff accounts and permissions, Spani
 
 
 Production access and individual audit implementation: see [Production access](production-access.md) for the separate public-form switch, individual Entra attribution, required migration 053 and staged activation. The existing fictional Azure pilot remains private; Yappy real payments remain disabled.
+
+
+Staff navigation - Daily operations stay visible on desktop. Setup, other activities and administration use click/tap dropdowns, one open at a time, with the active group indicated. Lists overlay desktop content; mobile keeps the Menu button and stacks opened lists. Escape closes a dropdown and returns focus to its button; a subsequent Escape closes the mobile Menu. Outside clicks, leaving navigation with keyboard focus and normal navigation close the lists. Arrow Down/Up on a group button opens and focuses its first/last link; ordinary Tab and Enter remain available. A separate bilingual breadcrumb always identifies the group and current page, including when menus are closed. Group controls never repeat the selected destination underneath them. Existing server-built role visibility, routes and week parameters are unchanged.
